@@ -12,3 +12,16 @@ alter table public.checklist_state enable row level security;
 -- Supabase no longer grants table access to API roles automatically.
 grant select, insert, update, delete on table public.checklist_state to service_role;
 revoke all on table public.checklist_state from anon, authenticated;
+
+-- Login lockout counters, keyed by HMAC of the client IP (no raw IPs stored).
+create table if not exists public.login_attempts (
+  ip_hash    text primary key,
+  fails      int not null default 0,
+  lock_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.login_attempts enable row level security;
+
+grant select, insert, update, delete on table public.login_attempts to service_role;
+revoke all on table public.login_attempts from anon, authenticated;

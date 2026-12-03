@@ -15,8 +15,13 @@ function load_env(string $path): array
             $env[trim($k)] = trim($v, " \t\"'");
         }
     }
-    foreach (['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'APP_PASSWORD_HASH', 'SUPABASE_TABLE'] as $k) {
-        if (($v = getenv($k)) !== false) {
+    // Process environment (getenv, then $_ENV, then $_SERVER) overrides .env.
+    foreach (['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'SUPABASE_ANON_KEY', 'APP_PASSWORD_HASH', 'APP_SESSION_SECRET', 'SUPABASE_TABLE'] as $k) {
+        $v = getenv($k);
+        if ($v === false || $v === '') {
+            $v = $_ENV[$k] ?? $_SERVER[$k] ?? false;
+        }
+        if (is_string($v) && $v !== '') {
             $env[$k] = $v;
         }
     }
@@ -65,6 +70,46 @@ final class Supabase
             $list = implode(',', array_map(fn($k) => '"' . $k . '"', $deletes));
             $this->request('DELETE', '?key=in.(' . rawurlencode($list) . ')', null, ['Prefer: return=minimal']);
         }
+    }
+
+    private const LOCK_TABLE = 'login_attempts';
+
+    /** Same credentials, different table. */
+    public function table(string $name): self
+    {
+        $c = clone $this;
+        $c->table = $name;
+        return $c;
+    }
+
+    /** @return array{ip_hash:string,fails:int,lock_until:?string}|null */
+    public function lockGet(string $ipHash): ?array
+    {
+        $rows = $this->table(self::LOCK_TABLE)->request(
+            'GET',
+            '?select=ip_hash,fails,lock_until&limit=1&ip_hash=eq.' . rawurlencode($ipHash),
+        );
+        return isset($rows[0]) && is_array($rows[0]) ? $rows[0] : null;
+    }
+
+    public function lockPut(string $ipHash, int $fails, ?string $lockUntilIso): void
+    {
+        $this->table(self::LOCK_TABLE)->request('POST', '?on_conflict=ip_hash', [[
+            'ip_hash' => $ipHash,
+            'fails' => $fails,
+            'lock_until' => $lockUntilIso,
+            'updated_at' => gmdate('c'),
+        ]], ['Prefer: resolution=merge-duplicates,return=minimal']);
+    }
+
+    public function lockDelete(string $ipHash): void
+    {
+        $this->table(self::LOCK_TABLE)->request(
+            'DELETE',
+            '?ip_hash=eq.' . rawurlencode($ipHash),
+            null,
+            ['Prefer: return=minimal'],
+        );
     }
 
     private function request(string $method, string $query, ?array $body = null, array $headers = []): array

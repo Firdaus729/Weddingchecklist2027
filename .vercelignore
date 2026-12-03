@@ -1,0 +1,9 @@
+tests/
+.env
+.env.*
+*.md
+.git
+.kiro/
+supabase/
+hash-password.php
+dev-router.php

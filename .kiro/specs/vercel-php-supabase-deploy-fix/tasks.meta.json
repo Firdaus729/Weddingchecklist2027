@@ -1,0 +1,206 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313152667
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313165146
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313517629
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313152925
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313166087
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313517690
+      }
+    ],
+    "3.1 Add Vercel configuration and PHP entry point": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153083
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313530837
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313638460
+      }
+    ],
+    "3.2 Move handler to `src/app.php` with stateless signed auth cookie": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153258
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313530929
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313638654
+      }
+    ],
+    "3.3 Add Supabase-backed lockout and update bootstrap": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153330
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313653905
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313767761
+      }
+    ],
+    "3.4 Add local dev router and remove static PHP": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153397
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313531189
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313639207
+      }
+    ],
+    "3.5 Add unit, property and integration tests for the new mechanism": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153465
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313841190
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796314261009
+      }
+    ],
+    "3.6 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153532
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796314268439
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796314595966
+      }
+    ],
+    "3.7 Verify preservation tests still pass": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153608
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796314602726
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796314866382
+      }
+    ],
+    "4. Update docs and replace real secrets in `.env.example`": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153698
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313842275
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796314261111
+      }
+    ],
+    "5. Checkpoint - Ensure all local tests pass": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153780
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796314873269
+      },
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796315005218
+      }
+    ],
+    "6. Manual steps for the user: database, environment, deploy, live verification": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796313153844
+      }
+    ],
+    "3. Fix for PHP backend not running on Vercel (no runtime, instance-local sessions and lockout)": [
+      {
+        "executionId": "d58a1ae5-ef82-4655-bbc4-4242d6a87beb",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1796314866531
+      }
+    ]
+  }
+}

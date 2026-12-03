@@ -2,11 +2,13 @@
 // End-to-end tests. Usage: php tests/run.php <base_url> <test_password>
 declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/lib.php';
 
 $base = $argv[1] ?? 'http://127.0.0.1:8099';
 $pw = $argv[2] ?? '';
 $pass = 0;
 $fail = 0;
+$testStart = time() - 5;
 function ok(bool $c, string $name, string $info = ''): void
 {
     global $pass, $fail;
@@ -63,10 +65,13 @@ try {
 if (!empty($env['SUPABASE_ANON_KEY'])) {
     $ch = curl_init(rtrim($env['SUPABASE_URL'], '/') . '/rest/v1/' . ($env['SUPABASE_TABLE'] ?? 'checklist_state') . '?select=key&limit=1');
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['apikey: ' . $env['SUPABASE_ANON_KEY'], 'Authorization: Bearer ' . $env['SUPABASE_ANON_KEY']]]);
-    $r = json_decode((string)curl_exec($ch), true);
-    ok($r === [], 'RLS: anon key sees no rows', json_encode($r));
+    $body = (string)curl_exec($ch);
+    $rc = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $r = json_decode($body, true);
+    ok($r === [] || $rc === 401 || $rc === 403, 'RLS: anon key sees no rows (empty or 401/403 denied)', $rc . ' ' . json_encode($r));
 }
 
+test_lock_clear($env); // start from a clean lockout row for the test IP
 echo "\n== 2. API over HTTP ($base) ==\n";
 [$c, $j, $raw] = http('GET', 'state', null, '', false);
 ok($c === 401, 'state without login -> 401', "$c $raw");
@@ -104,6 +109,24 @@ ok($c === 200, 'logout -> 200', (string)$c);
 [$c] = http('GET', 'state');
 ok($c === 401, 'state after logout -> 401', (string)$c);
 
+echo "\n== EXPLORATION (bug condition): stateless auth cookie + config ==\n";
+// Expected to FAIL on unfixed code (session cookie, no vercel config).
+$ch = curl_init("$base/api.php?action=login");
+curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => 'POST', CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,
+    CURLOPT_POSTFIELDS => json_encode(['password' => $pw]), CURLOPT_HTTPHEADER => ['Content-Type: application/json']]);
+$resp = (string)curl_exec($ch);
+$hdrs = substr($resp, 0, (int)curl_getinfo($ch, CURLINFO_HEADER_SIZE));
+preg_match_all('/^set-cookie:\s*([^=;\s]+)=([^;\r\n]*)/mi', $hdrs, $cm);
+$cookieNames = $cm[1] ?? [];
+ok(in_array('wc_auth', $cookieNames, true), 'login sets signed stateless cookie wc_auth', 'cookies set: ' . implode(',', $cookieNames));
+$wcVal = $cm[2][array_search('wc_auth', $cookieNames, true)] ?? '';
+ok($wcVal !== '' && substr_count($wcVal, '.') === 1, 'wc_auth value is payload.signature', 'value shape: ' . ($wcVal === '' ? '(none)' : 'unexpected'));
+$root = dirname(__DIR__);
+$vj = is_file("$root/vercel.json") ? (string)file_get_contents("$root/vercel.json") : '';
+$vjd = json_decode($vj, true);
+ok($vj !== '' && ($vjd['functions']['api/*.php']['runtime'] ?? null) === 'vercel-php@0.9.0', 'vercel.json configures vercel-php@0.9.0 for api/*.php', $vj === '' ? 'vercel.json missing' : 'runtime not configured');
+ok(is_file("$root/api/index.php"), 'api/index.php exists', 'missing');
+
 echo "\n== 3. Brute-force lock ==\n";
 @unlink($jar);
 $codes = [];
@@ -113,6 +136,18 @@ for ($i = 0; $i < 6; $i++) {
 ok($codes[5] === 429, '6th attempt after 5 failures -> 429', implode(',', $codes));
 [$c] = http('POST', 'login', ['password' => $pw]);
 ok($c === 429, 'even correct password blocked while locked', (string)$c);
+
+echo "\n== EXPLORATION (bug condition): lockout survives a fresh cookie jar ==\n";
+// Expected to FAIL on unfixed code (counter lives in the session). Cleans up login_attempts rows it creates.
+$freshJar = tempnam(sys_get_temp_dir(), 'wcjar');
+$saveJar = $jar;
+$jar = $freshJar;
+[$c] = http('POST', 'login', ['password' => 'bad-fresh-jar']);
+ok($c === 429, 'after 5 failures, a fresh cookie jar still gets 429', (string)$c);
+$jar = $saveJar;
+@unlink($freshJar);
+// Cleanup: delete only the login_attempts row of the test IP.
+test_lock_clear($env);
 
 echo "\n== 4. Static page ==\n";
 $ch = curl_init("$base/");
