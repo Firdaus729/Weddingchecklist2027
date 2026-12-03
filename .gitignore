@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+_t.txt
+_srv.txt
+*.log

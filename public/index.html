@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wedding Checklist Husna &amp; Firdaus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff7f5;--card:#fffdfc;--ink:#43343a;--mut:#9a8087;--line:#f4e1e3;--acc:#d98a9a;--acc2:#fdeaee;--warn:#b8893f;--gold:#c9a45f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1719;--card:#271f22;--ink:#f3e9ea;--mut:#b09aa0;--line:#3b2d31;--acc:#e8a3b2;--acc2:#3a272c;--warn:#d9a65a;--gold:#d8b878}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1719;--card:#271f22;--ink:#f3e9ea;--mut:#b09aa0;--line:#3b2d31;--acc:#e8a3b2;--acc2:#3a272c;--warn:#d9a65a;--gold:#d8b878}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 420px at 50% -80px,var(--acc2),transparent 70%),var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.petals{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.petals i{position:absolute;top:-24px;width:12px;height:16px;background:linear-gradient(135deg,#f6c3cc,#fde6ea);border-radius:80% 0 80% 0;opacity:.75;animation:fall linear infinite}
+.petals i:nth-child(1){left:8%;animation-duration:14s}.petals i:nth-child(2){left:22%;animation-duration:18s;animation-delay:-6s}.petals i:nth-child(3){left:38%;animation-duration:16s;animation-delay:-3s}.petals i:nth-child(4){left:54%;animation-duration:20s;animation-delay:-10s}.petals i:nth-child(5){left:68%;animation-duration:15s;animation-delay:-8s}.petals i:nth-child(6){left:82%;animation-duration:19s;animation-delay:-2s}.petals i:nth-child(7){left:92%;animation-duration:17s;animation-delay:-12s}
+@keyframes fall{from{transform:translate(0,0) rotate(0)}50%{transform:translate(30px,55vh) rotate(180deg)}to{transform:translate(-20px,110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.petals{display:none}}
+header{text-align:center;padding:34px 16px 14px;position:relative;z-index:1}
+header h1{font:400 54px/1.1 "Great Vibes","Brush Script MT",cursive;margin:4px 0 6px;color:var(--acc)}
+header h1 .amp{color:var(--gold);font-size:40px}
+.orn{color:var(--gold);letter-spacing:.5em;font-size:15px}
+.divider{width:120px;height:1px;margin:8px auto 10px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+header p{margin:2px 0;color:var(--mut);font-size:14px}
+.count{display:inline-block;margin-top:12px;background:var(--card);color:var(--acc);padding:7px 20px;border-radius:99px;font-weight:700;border:1px solid var(--gold);box-shadow:0 4px 14px rgba(217,138,154,.18)}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 60px;position:relative;z-index:1}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 0;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+nav button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:99px;font:inherit;font-size:14px;cursor:pointer}
+nav button.on{background:linear-gradient(135deg,#e7a1b0,#d4788c);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(212,120,140,.35)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(217,138,154,.12);position:relative}
+.card::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7}
+.card h2{font:700 22px "Cormorant Garamond",Georgia,serif;margin:0 0 10px;color:var(--acc)}
+.card h3{font-size:14px;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.bar{height:10px;background:var(--acc2);border-radius:9px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#f1b5c0,#d4788c,#c9a45f);width:0;transition:width .4s;border-radius:9px}
+.small{font-size:13px;color:var(--mut)}
+label.it{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+label.it:last-child{border-bottom:0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none;margin-top:2px}
+label.it.done span{text-decoration:line-through;color:var(--mut)}
+.tag{font-size:12px;color:var(--warn);display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+.v{padding:10px 0;border-bottom:1px solid var(--line)}
+.v:last-child{border-bottom:0}
+.v .top{display:flex;gap:10px;align-items:center;font-weight:500}
+.v .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 0 30px}
+.v input[type=number],input.t{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.v .nums div span{display:block;font-size:11px;color:var(--mut)}
+.bal{padding:7px 8px;font-size:14px;font-weight:600}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.tot b{display:block;font-size:18px}
+ol.st{padding-left:20px;margin:0}
+ol.st li{margin:10px 0}
+.hide{display:none}
+.v .nums.n2{grid-template-columns:1fr 1fr}
+.sync{font-size:12px;color:var(--mut)}.sync.ok{color:#3f9b6a}.sync.err{color:#c0392b}
+header a{color:var(--acc);font-size:12px}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
+#login.hide{display:none}
+#login form{width:100%;max-width:340px}
+button.go{width:100%;border:0;padding:10px;border-radius:99px;background:linear-gradient(135deg,#e7a1b0,#d4788c);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.tip{background:var(--acc2);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="petals"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<header>
+<div class="orn">✿ ❀ ✿</div>
+<h1>Husna <span class="amp">&amp;</span> Firdaus</h1>
+<div class="divider"></div>
+<p>Akad Nikah · 29 Mei 2027 · Tema All White</p>
+<p>Balairaya TPI Larkin</p>
+<div class="count" id="count"></div>
+<div class="small" style="margin-top:8px"><span id="sync" class="sync"></span> · <a href="#" id="lo" onclick="return false">Log keluar</a></div>
+</header>
+<div id="login" class="hide"><form id="lf" class="card"><h2>Log masuk</h2><p class="small">Masukkan kata laluan untuk buka checklist.</p><input class="t" type="password" id="pw" autocomplete="current-password" required><p class="small" id="lerr" style="color:#c0392b"></p><button type="submit" class="go">Masuk</button></form></div>
+<div class="wrap">
+<div class="card"><b>Progress keseluruhan</b> <span class="small" id="ovtxt"></span><div class="bar"><i id="ovbar"></i></div></div>
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<script>
+var S={},SYNCED={},saveTimer=null,saving=false;
+try{S=JSON.parse(localStorage.getItem("wc1")||"{}")}catch(e){}
+function setSync(t,cls){var e=document.getElementById("sync");if(e){e.textContent=t;e.className="sync "+(cls||"")}}
+function api(action,body){
+return fetch("api.php?action="+action,{method:body?"POST":"GET",credentials:"same-origin",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined})
+.then(function(r){return r.json().catch(function(){return{}}).then(function(j){j.status=r.status;return j})})}
+function save(){try{localStorage.setItem("wc1",JSON.stringify(S))}catch(e){}
+setSync("Menyimpan…");clearTimeout(saveTimer);saveTimer=setTimeout(push,500)}
+function push(){
+if(saving){saveTimer=setTimeout(push,300);return}
+var ch={},any=false;
+Object.keys(S).forEach(function(k){if(S[k]!==SYNCED[k]){ch[k]=S[k];any=true}});
+Object.keys(SYNCED).forEach(function(k){if(!(k in S)){ch[k]=null;any=true}});
+if(!any){setSync("Disimpan ✓","ok");return}
+saving=true;
+api("save",{changes:ch}).then(function(j){saving=false;
+if(j.status==401){showLogin();return}
+if(j.ok){Object.keys(ch).forEach(function(k){if(ch[k]===null)delete SYNCED[k];else SYNCED[k]=ch[k]});
+if(JSON.stringify(S)===JSON.stringify(SYNCED))setSync("Disimpan ✓","ok");else push()}
+else setSync("Gagal simpan, cuba lagi","err")}).catch(function(){saving=false;setSync("Offline: disimpan dalam peranti sahaja","err");saveTimer=setTimeout(push,8000)})}
+function showLogin(){document.getElementById("login").classList.remove("hide");document.getElementById("pw").focus()}
+function boot(){
+api("state").then(function(j){
+if(j.status==401){showLogin();return}
+if(!j.ok){setSync("Pelayan tidak dapat dihubungi","err");render();return}
+document.getElementById("login").classList.add("hide");
+SYNCED=j.state||{};
+if(Object.keys(SYNCED).length||!Object.keys(S).length){S=JSON.parse(JSON.stringify(SYNCED))}else{push()}
+try{localStorage.setItem("wc1",JSON.stringify(S))}catch(e){}
+setSync("Disimpan ✓","ok");render()}).catch(function(){setSync("Offline: guna data dalam peranti","err");render()})}
+function login(ev){ev.preventDefault();var p=document.getElementById("pw");
+api("login",{password:p.value}).then(function(j){
+if(j.ok){p.value="";document.getElementById("lerr").textContent="";boot()}
+else document.getElementById("lerr").textContent=j.status==429?"Terlalu banyak percubaan. Cuba sebentar lagi.":"Kata laluan salah."})}
+function logout(){api("logout",{}).then(function(){S={};SYNCED={};try{localStorage.removeItem("wc1")}catch(e){}showLogin()})}
+var DEF={"pre-L-0":1};
+var DOCL=["Borang Pemohonan Berkahwin – Asal & 2 salinan","Kad Pengenalan Pemohon – 2 salinan","Kad Pengenalan Pasangan – 2 salinan","Sijil Lahir Pemohon – Asal & 2 salinan","Borang HIV Test KKM – Asal & 2 salinan","Borang Pemakluman Keputusan HIV PAID – Asal & 2 salinan","Sijil Kursus Kahwin – Asal & 2 salinan","*Sijil Akuan Menganut Islam (jika daftar di luar negara) – Asal & 2 salinan","*Kebenaran Majikan (jika Polis atau Tentera) – Asal & 2 salinan","*Surat Pengesahan Mastautin (jika alamat IC bukan daerah/negeri tempat permohonan) – Asal & 2 salinan","*Surat Kebenaran Mahkamah Syariah (jika pemohon bawah umur) – Asal & 2 salinan","*Surat Perakuan nikah / ruju’ dan Sijil Kematian Suami Terdahulu Pasangan (jika status balu) – Asal & 2 salinan","Gambar (latar belakang ikut negeri / bersongkok) – 1 keping"];
+var DOCP=["Borang Pemohonan Berkahwin – Asal & 2 salinan","Kad Pengenalan Pemohon – 2 salinan","Kad Pengenalan Pasangan – 2 salinan","Sijil Lahir Pemohon – Asal & 2 salinan","Borang HIV Test KKM – Asal & 2 salinan","Borang Pemakluman Keputusan HIV PAID – Asal & 2 salinan","Sijil Kursus Kahwin – Asal & 2 salinan","Kad Pengenalan Wali – 2 salinan","Sijil Nikah / Cerai Ibu Bapa (yang ada tarikh nikah) – Asal & 2 salinan","*Sijil Kematian Wali – Asal & 2 salinan","Borang Susunan Tertib Wali","Borang Pengesahan Tandatangan Wali","Surat Wakalah Wali","*Sijil Akuan Menganut Islam (jika daftar di luar negara) – Asal & 2 salinan","*Kebenaran Majikan (jika Polis atau Tentera) – Asal & 2 salinan","*Surat Pengesahan Mastautin (jika alamat IC bukan daerah/negeri tempat permohonan) – Asal & 2 salinan","*Surat Kebenaran Mahkamah Syariah (jika pemohon bawah umur) – Asal & 2 salinan","*Surat kebenaran berkahwin dari pasangan (jika kahwin di kariah perempuan luar kariah negeri/negara) – Asal & 2 salinan","Gambar (latar belakang ikut negeri / bertudung) – 1 keping"];
+var STEPS=["Kursus Kahwin","Borang Nikah Online (SPPIM)","HIV Test","Cop Borang Imam Kariah","Hantar Borang","Senarai Semak dokumen"];
+var WAJIB=["Jurunikah","Mas Kahwin","Barangan Batal Air Sembahyang","Saksi (2 orang)"];
+var VEND=["Dewan","MUA","Photographer","WCC / Videographer","Dulang Hantaran Husna","Dulang Hantaran Firdaus","Homestay Family Firdaus (JB)","Henna","DJ / PA system","Emcee","Bride Assistant","Groom Assistant","Kursus Kahwin","Catering","Baju Sanding","Baju Nikah","Pelamin","Welcome board & Cermin","Doorgift","Kad Kahwin","Kek Kahwin","Vendor Makanan"];
+var BARANG={
+"Hantaran (Pengantin Perempuan)":["Gelang Emas (Mas Kahwin)","Handbag","Set Perfume","Body Care","Product Kesihatan / Supplement"],
+"Hantaran (Pengantin Lelaki)":["Cincin Kahwin","Perfume","Body Care / Skin Care","Jam Tangan","Kasut","Tumbler / Topi / Set tali pinggang","Towel / Pouch Bag"],
+"Akad Nikah (Perempuan)":["Socks","Tudung + Scarf + Pin","Bunga Tangan + Kipas","Crown","Veil","Baju","Kasut"],
+"Akad Nikah (Lelaki)":["Socks","Butang Baju","Baju","Songkok","Kasut","Sampin","Jam tangan"],
+"Bersanding (Perempuan)":["Socks","Crown & Aksesori","Kasut","Veil","Baju","Bunga Tangan + Kipas","Tudung + Scarf + Pin","Jam tangan"],
+"Bersanding (Lelaki)":["Socks","Butang Baju","Baju Sanding","Tengkolok + Aksesori","Kasut","Baju dalaman","Jam tangan"],
+"Bertandang (Perempuan)":["Socks","Crown & Aksesori","Kasut","Veil","Baju","Bunga Tangan + Kipas","Tudung + Scarf + Pin"],
+"Bertandang (Lelaki)":["Socks","Butang Baju","Baju Sanding","Tengkolok + Aksesori","Kasut","Baju dalaman","Jam tangan"]};
+var GUIDE=[["Isi borang permohonan di SPPIM","Boleh isi bila-bila masa dan simpan sebagai draf. Permohonan mesti dihantar dalam tempoh 90 hari dari tarikh cadangan nikah; jika lebih, kena buat permohonan baharu."],["Isi maklumat lelaki & perempuan","Nama, no. IC, pekerjaan dan lain-lain. Jika pasangan bermastautin di Selangor lebih 6 bulan, kedua-dua pihak boleh guna satu sistem SPPIM."],["Muat turun borang HIV","Muat turun dahulu atau sekali dengan semua borang. Keputusan HIV sah 6 bulan. Buat temu janji dan bawa 2 salinan borang (semak bilangan salinan klinik)."],["Lengkapkan permohonan SPPIM","Sambung isi borang, masukkan keputusan HIV, semak semula semua butiran, kemudian baru cetak semua borang."],["Pihak lelaki: pengesahan & hantar","Lengkapkan borang lelaki, bawa ke imam masjid untuk cop pengesahan (bawa bukti alamat seperti bil elektrik jika bermastautin), kemudian hantar ke PAID. Bayaran lebih kurang RM20."],["Pihak perempuan: pengesahan & hantar","Bawa borang perempuan bersama borang lelaki. Wali hadir jumpa imam dan tandatangan di hadapan imam. Kemudian hantar ke PAID. Bayaran lebih kurang RM60."],["Selesai di PAID","Borang berwarna biru dan hijau akan diberikan. Pihak perempuan hantar semula semua borang kepada imam nikah, kemudian tunggu hari pernikahan."]];
+var TABS=["Ringkasan","Dokumen","Tempahan","Barangan","Panduan SPPIM"];
+var cur=0,groups={};
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function on(k){return k in S?S[k]:!!DEF[k]}
+function chk(k,t){var star=t.charAt(0)=="*",x=star?t.slice(1):t;var d=on(k);
+return '<label class="it'+(d?' done':'')+'"><input type="checkbox" data-k="'+k+'"'+(d?' checked':'')+'><span>'+esc(x)+(star?'<em class="tag">Jika berkenaan</em>':'')+'</span></label>'}
+function list(pre,arr){groups[pre]=arr.length;return arr.map(function(t,i){return chk(pre+"-"+i,t)}).join("")}
+function prog(pre){var n=groups[pre]||0,d=0;for(var i=0;i<n;i++)if(on(pre+"-"+i))d++;return[d,n]}
+function bar(pre){var p=prog(pre),pc=p[1]?Math.round(p[0]/p[1]*100):0;return '<div class="small">'+p[0]+' / '+p[1]+' siap</div><div class="bar"><i style="width:'+pc+'%"></i></div>'}
+function num(k){var v=parseFloat(S[k]);return isNaN(v)?0:v}
+function rm(n){return "RM "+n.toLocaleString("en-MY",{maximumFractionDigits:2})}
+function vendorRow(pre,i,name){var k=pre+i;
+return '<div class="v"><div class="top"><input type="checkbox" data-k="'+k+'-c"'+(on(k+"-c")?' checked':'')+'><span>'+esc(name)+'</span></div><div class="nums">'+
+'<div><span>Jumlah (RM)</span><input type="number" min="0" inputmode="decimal" data-n="'+k+'-a" value="'+(S[k+"-a"]||"")+'"></div>'+
+'<div><span>Deposit (RM)</span><input type="number" min="0" inputmode="decimal" data-n="'+k+'-d" value="'+(S[k+"-d"]||"")+'"></div>'+
+'<div><span>Baki</span><div class="bal" data-b="'+k+'">'+rm(Math.max(0,num(k+"-a")-num(k+"-d")))+'</div></div></div></div>'}
+function totals(){var a=0,d=0,all=WAJIB.map(function(_,i){return"w"+i}).concat(VEND.map(function(_,i){return"v"+i}));
+all.forEach(function(k){a+=num(k+"-a");d+=num(k+"-d")});return[a,d,Math.max(0,a-d)]}
+function itemRow(k,t){var d=on(k);return '<div class="v"><div class="top"><input type="checkbox" data-k="'+k+'"'+(d?' checked':'')+'><span'+(d?' style="text-decoration:line-through;color:var(--mut)"':'')+'>'+esc(t)+'</span></div><div class="nums n2"><div><span>Tarikh siap</span><input class="t" type="date" data-t="'+k+'-dt" value="'+(S[k+"-dt"]||"")+'"></div><div><span>Harga (RM)</span><input type="number" min="0" inputmode="decimal" data-n="'+k+'-p" value="'+(S[k+"-p"]||"")+'"></div></div></div>'}
+function btot(){var a=0,d=0;Object.keys(BARANG).forEach(function(g,gi){BARANG[g].forEach(function(_,i){var k="b"+gi+"-"+i,p=num(k+"-p");a+=p;if(on(k))d+=p})});return[a,d]}
+function updBT(){var e=document.getElementById("bt");if(!e)return;var t=btot();e.textContent=rm(t[0]);document.getElementById("bd").textContent=rm(t[1])}
+function render(){
+groups={};var h="";
+if(cur==0){
+h+='<div class="card"><h2>Maklumat Majlis</h2><div class="grid"><div><span class="small">Akad Nikah</span><br><b>29 Mei 2027</b></div><div><span class="small">Tema Nikah</span><br><b>All White</b></div><div><span class="small">Tempat</span><br><b>Balairaya TPI Larkin</b></div><div><span class="small">Tarikh Sanding</span><br><input class="t" data-t="sd" placeholder="Belum ditetapkan" value="'+esc(S.sd||"")+'"></div><div><span class="small">Tema Sanding</span><br><input class="t" data-t="st" placeholder="Belum ditetapkan" value="'+esc(S.st||"")+'"></div></div>'+
+'<div class="tip" id="dl"></div></div>';
+var t=totals();
+h+='<div class="card"><h2>Bajet Tempahan</h2><div class="tot"><div><span class="small">Jumlah</span><b id="t0">'+rm(t[0])+'</b></div><div><span class="small">Deposit</span><b id="t1">'+rm(t[1])+'</b></div><div><span class="small">Baki</span><b id="t2">'+rm(t[2])+'</b></div></div></div>';
+h+='<div class="card"><h2>Sebelum Nikah: Lelaki</h2>'+list("pre-L",STEPS)+bar("pre-L")+'</div>';
+h+='<div class="card"><h2>Sebelum Nikah: Perempuan</h2>'+list("pre-P",STEPS)+bar("pre-P")+'</div>';
+}
+if(cur==1){
+h+='<div class="card"><h2>Senarai Semak Dokumen: Lelaki</h2><p class="small">Item bertanda “Jika berkenaan” hanya perlu jika situasi anda terlibat; tandakan sahaja jika sudah siap atau tidak diperlukan.</p>'+list("dl",DOCL)+bar("dl")+'</div>';
+h+='<div class="card"><h2>Senarai Semak Dokumen: Perempuan</h2>'+list("dp",DOCP)+bar("dp")+'</div>';
+}
+if(cur==2){
+h+='<div class="card"><h2>Perbelanjaan Wajib</h2>'+WAJIB.map(function(n,i){return vendorRow("w",i,n)}).join("")+'</div>';
+h+='<div class="card"><h2>Tempahan Majlis</h2><p class="small">Tandakan bila siap tempah, isi jumlah dan deposit untuk kira baki.</p>'+VEND.map(function(n,i){return vendorRow("v",i,n)}).join("")+'</div>';
+}
+if(cur==3){
+var bt=btot();h+='<div class="card"><h2>Belanja Barangan</h2><div class="tot" style="grid-template-columns:1fr 1fr"><div><span class="small">Jumlah harga</span><b id="bt">'+rm(bt[0])+'</b></div><div><span class="small">Dah dibeli</span><b id="bd">'+rm(bt[1])+'</b></div></div><p class="small">Tick bila dah siap; tarikh hari ini diisi automatik dan boleh diubah.</p></div>';
+Object.keys(BARANG).forEach(function(g,gi){var p="b"+gi;groups[p]=BARANG[g].length;h+='<div class="card"><h2>'+g+'</h2>'+BARANG[g].map(function(t,i){return itemRow(p+"-"+i,t)}).join("")+bar(p)+'</div>'});
+}
+if(cur==4){
+h+='<div class="card"><h2>Cara Isi Borang Nikah Melalui SPPIM</h2><ol class="st">'+GUIDE.map(function(g){return '<li><b>'+g[0]+'</b><br><span class="small">'+g[1]+'</span></li>'}).join("")+'</ol>'+
+'<div class="tip"><b>Tips:</b> Semak bilangan salinan setiap borang, pastikan maklumat tepat sebelum cetak, dan jika ayah masih hidup serta layak, boleh guna wali bapa sendiri. Bayaran dan keperluan dokumen mungkin berbeza mengikut pejabat agama.</div></div>';
+}
+document.getElementById("main").innerHTML=h;
+nav();deadline();overall();
+}
+function nav(){document.getElementById("nav").innerHTML=TABS.map(function(t,i){return '<button class="'+(i==cur?'on':'')+'" data-tab="'+i+'">'+t+'</button>'}).join("")}
+function overall(){
+var all=[["pre-L",STEPS.length],["pre-P",STEPS.length],["dl",DOCL.length],["dp",DOCP.length]];
+Object.keys(BARANG).forEach(function(g,gi){all.push(["b"+gi,BARANG[g].length])});
+var d=0,n=0;all.forEach(function(x){n+=x[1];for(var i=0;i<x[1];i++)if(on(x[0]+"-"+i))d++});
+var v=VEND.length+WAJIB.length,vd=0;VEND.forEach(function(_,i){if(on("v"+i+"-c"))vd++});WAJIB.forEach(function(_,i){if(on("w"+i+"-c"))vd++});
+n+=v;d+=vd;var pc=Math.round(d/n*100);
+document.getElementById("ovtxt").textContent="· "+d+" / "+n+" ("+pc+"%)";document.getElementById("ovbar").style.width=pc+"%"}
+function deadline(){var el=document.getElementById("dl");if(!el)return;
+var w=new Date(2027,4,29),a=new Date(w);a.setDate(a.getDate()-90);
+var f=function(x){return x.toLocaleDateString("ms-MY",{day:"numeric",month:"long",year:"numeric"})};
+el.innerHTML="Tempoh hantar borang: dalam 90 hari dari tarikh nikah, iaitu dari sekitar <b>"+f(a)+"</b>. Keputusan HIV sah 6 bulan, jadi elakkan buat terlalu awal."}
+function countdown(){var now=new Date(),w=new Date(2027,4,29),d=Math.ceil((w-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+document.getElementById("count").textContent=d>0?d+" hari lagi menuju akad nikah":d==0?"Hari ini hari akad nikah!":"Selamat pengantin baharu!"}
+document.addEventListener("change",function(e){var k=e.target.getAttribute("data-k");
+if(k){S[k]=e.target.checked;if(e.target.checked&&/^b\d+-\d+$/.test(k)&&!S[k+"-dt"])S[k+"-dt"]=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);save();var t=e.target.closest("label");if(t)t.classList.toggle("done",e.target.checked);
+if(cur==2||cur==0||true){var keep=window.scrollY;render();window.scrollTo(0,keep)}}});
+document.addEventListener("input",function(e){var n=e.target.getAttribute("data-n"),t=e.target.getAttribute("data-t");
+if(n){S[n]=e.target.value;save();var b=n.replace(/-[ad]$/,"");var el=document.querySelector('[data-b="'+b+'"]');
+if(el)el.textContent=rm(Math.max(0,num(b+"-a")-num(b+"-d")));updBT()}
+if(t){S[t]=e.target.value;save()}});
+document.addEventListener("click",function(e){var b=e.target.closest("[data-tab]");if(b){cur=+b.getAttribute("data-tab");render();window.scrollTo(0,0)}});
+document.getElementById("lf").addEventListener("submit",login);
+document.getElementById("lo").addEventListener("click",logout);
+countdown();boot();
+</script>
+</body>
+</html>
