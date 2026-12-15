@@ -24,36 +24,52 @@ $hash = password_hash('pw', PASSWORD_DEFAULT);
 $now = 1_800_000_000;
 
 echo "\n== 1. Cookie sign/verify ==\n";
-$good = auth_sign($secret, $hash, $now);
+// Replaced by Requirement 5: the v1 cookie {exp, v=password fingerprint} became {uid, role, iat, exp, pwc};
+// auth_verify($cookie, $secret, $now) checks signature/shape/expiry only and returns the payload.
+$user = ['id' => '11111111-2222-3333-4444-555555555555', 'role' => 'owner', 'active' => true, 'pw_changed_at' => '2027-01-01T00:00:00+00:00'];
+$good = auth_sign($secret, $user, $now);
 ok(substr_count($good, '.') === 1, 'cookie has payload.signature shape');
-ok(auth_verify($good, $secret, $hash, $now + 10), 'valid cookie accepted');
-ok(auth_verify($good, $secret, $hash, $now + AUTH_LIFETIME - 1), 'valid cookie accepted just before expiry');
-ok(!auth_verify($good, $secret, $hash, $now + AUTH_LIFETIME), 'expired cookie rejected (exp == now)');
-ok(!auth_verify($good, $secret, $hash, $now + AUTH_LIFETIME + 5000), 'expired cookie rejected (past exp)');
+$pl = auth_verify($good, $secret, $now + 10);
+ok($pl !== null && $pl['uid'] === $user['id'] && $pl['role'] === 'owner' && $pl['iat'] === $now && $pl['exp'] === $now + AUTH_LIFETIME && $pl['pwc'] === strtotime($user['pw_changed_at']), 'valid cookie accepted; payload is {uid, role, iat, exp, pwc} (replaced by Requirement 5)');
+ok(auth_verify($good, $secret, $now + AUTH_LIFETIME - 1) !== null, 'valid cookie accepted just before expiry');
+ok(auth_verify($good, $secret, $now + AUTH_LIFETIME) === null, 'expired cookie rejected (exp == now)');
+ok(auth_verify($good, $secret, $now + AUTH_LIFETIME + 5000) === null, 'expired cookie rejected (past exp)');
 
 [$p, $s] = explode('.', $good);
 $payload = (string)b64url_decode($p);
 $forged = json_decode($payload, true);
 $forged['exp'] += 99999;
-ok(!auth_verify(b64url_encode(json_encode($forged)) . '.' . $s, $secret, $hash, $now), 'tampered payload rejected');
+ok(auth_verify(b64url_encode(json_encode($forged)) . '.' . $s, $secret, $now) === null, 'tampered payload rejected');
+$forged = json_decode($payload, true);
+$forged['role'] = 'owner';
+$forged['uid'] = '99999999-2222-3333-4444-555555555555';
+ok(auth_verify(b64url_encode(json_encode($forged)) . '.' . $s, $secret, $now) === null, 'tampered uid rejected');
 $sigBytes = (string)b64url_decode($s);
 $sigBytes[0] = chr(ord($sigBytes[0]) ^ 1);
-ok(!auth_verify($p . '.' . b64url_encode($sigBytes), $secret, $hash, $now), 'tampered signature rejected');
-ok(!auth_verify($p, $secret, $hash, $now), 'unsigned cookie (payload only) rejected');
-ok(!auth_verify($p . '.', $secret, $hash, $now), 'empty signature rejected');
-ok(!auth_verify(b64url_encode('{"alg":"none","exp":' . ($now + 999) . ',"v":"x"}') . '.', $secret, $hash, $now), 'alg-none style cookie rejected');
+ok(auth_verify($p . '.' . b64url_encode($sigBytes), $secret, $now) === null, 'tampered signature rejected');
+ok(auth_verify($p, $secret, $now) === null, 'unsigned cookie (payload only) rejected');
+ok(auth_verify($p . '.', $secret, $now) === null, 'empty signature rejected');
+ok(auth_verify(b64url_encode('{"alg":"none","exp":' . ($now + 999) . ',"v":"x"}') . '.', $secret, $now) === null, 'alg-none style cookie rejected');
 foreach (['', '.', 'a.b.c', '!!.!!', 'abc', str_repeat('A', 500), "\0.\0", $p . '.' . $s . '.' . $s] as $m) {
-    ok(!auth_verify($m, $secret, $hash, $now), 'malformed cookie rejected: ' . json_encode(strlen($m) > 20 ? substr($m, 0, 20) . '...' : $m));
+    ok(auth_verify($m, $secret, $now) === null, 'malformed cookie rejected: ' . json_encode(strlen($m) > 20 ? substr($m, 0, 20) . '...' : $m));
 }
-// Correctly signed but unusable payloads
-foreach (['not json', '[]', '{"exp":"x","v":"y"}', '{"exp":' . ($now + 99) . '}'] as $bad) {
+// Correctly signed but unusable payloads (the v1 shape {exp, v} no longer verifies: replaced by Requirement 5)
+foreach (['not json', '[]', '{"exp":"x","v":"y"}', '{"exp":' . ($now + 99) . '}', '{"exp":' . ($now + 99) . ',"v":"y"}',
+    '{"uid":"u","role":"owner","iat":' . $now . ',"exp":' . ($now + 99) . '}', // pwc missing
+    '{"uid":1,"role":"owner","iat":' . $now . ',"exp":' . ($now + 99) . ',"pwc":0}'] as $bad) {
     $c = b64url_encode($bad) . '.' . b64url_encode(hash_hmac('sha256', $bad, $secret, true));
-    ok(!auth_verify($c, $secret, $hash, $now), 'signed but invalid payload rejected: ' . $bad);
+    ok(auth_verify($c, $secret, $now) === null, 'signed but invalid payload rejected: ' . $bad);
 }
-ok(!auth_verify($good, $secret, password_hash('other', PASSWORD_DEFAULT), $now), 'wrong password fingerprint rejected (password changed)');
-ok(!auth_verify($good, $secret . 'x', $hash, $now), 'wrong secret rejected');
-ok(auth_fingerprint('a', $secret) !== auth_fingerprint('b', $secret), 'fingerprint differs per password hash');
-ok(strlen($good) < 4096 && strpos($good, $hash) === false, 'cookie does not embed the password hash');
+// Replaced by Requirement 5: the password fingerprint check became the pwc / active check against the DB row.
+ok(auth_payload_matches_user($pl, $user), 'pwc equal to pw_changed_at -> payload matches user (replaced by Requirement 5)');
+ok(!auth_payload_matches_user($pl, array_merge($user, ['pw_changed_at' => '2027-01-01T00:00:01+00:00'])), 'password changed after cookie issue (pwc < pw_changed_at) -> rejected (replaced by Requirement 5)');
+ok(auth_payload_matches_user($pl, array_merge($user, ['pw_changed_at' => '2026-12-31T00:00:00+00:00'])), 'pwc newer than pw_changed_at -> accepted');
+ok(!auth_payload_matches_user($pl, array_merge($user, ['active' => false])), 'deactivated user -> rejected (replaced by Requirement 5)');
+ok(!auth_payload_matches_user($pl, null), 'deleted user -> rejected (replaced by Requirement 5)');
+ok(auth_verify($good, $secret . 'x', $now) === null, 'wrong secret rejected');
+$withPwc = auth_verify(auth_sign($secret, $user, $now, AUTH_LIFETIME, 42), $secret, $now);
+ok($withPwc !== null && $withPwc['pwc'] === 42, 'explicit pwc override is embedded in the payload');
+ok(strlen($good) < 4096 && !str_contains($good, 'password'), 'cookie does not embed any password data');
 
 echo "\n== 2. Property: random mutations of a valid cookie ==\n";
 /** Decoded (payload, signature) pair, to recognise base64 trailing-bit variants that decode identically. */
@@ -81,7 +97,7 @@ for ($i = 0; $i < $N; $i++) {
     if ($decoded($c) !== null && $decoded($c) === $orig) {
         continue;
     }
-    if (auth_verify($c, $secret, $hash, $now)) {
+    if (auth_verify($c, $secret, $now) !== null) {
         $bad++;
         $info = 'accepted: ' . bin2hex($c);
     }
@@ -92,8 +108,8 @@ $bad = 0;
 $info = '';
 for ($i = 0; $i < $N; $i++) {
     $past = -mt_rand(0, 100_000_000);
-    $c = auth_sign($secret, $hash, $now, $past);
-    if (auth_verify($c, $secret, $hash, $now)) {
+    $c = auth_sign($secret, $user, $now, $past);
+    if (auth_verify($c, $secret, $now) !== null) {
         $bad++;
         $info = "past lifetime $past accepted";
     }
@@ -103,8 +119,8 @@ $bad = 0;
 $info = '';
 for ($i = 0; $i < $N; $i++) {
     $fut = mt_rand(1, 100_000_000);
-    $c = auth_sign($secret, $hash, $now, $fut);
-    if (!auth_verify($c, $secret, $hash, $now)) {
+    $c = auth_sign($secret, $user, $now, $fut);
+    if (auth_verify($c, $secret, $now) === null) {
         $bad++;
         $info = "future lifetime $fut rejected";
     }

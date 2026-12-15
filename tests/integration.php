@@ -11,7 +11,7 @@ require __DIR__ . '/lib.php';
 $base = rtrim($argv[1] ?? 'http://127.0.0.1:8099', '/');
 $pw = $argv[2] ?? '';
 $secret = getenv('APP_SESSION_SECRET') ?: '';
-$pwHash = getenv('APP_PASSWORD_HASH') ?: '';
+$pwHash = getenv('APP_PASSWORD_HASH') ?: ''; // only used by action=bootstrap now (Requirement 5)
 $seed = (int)(getenv('UNIT_SEED') ?: random_int(1, 1_000_000));
 mt_srand($seed);
 echo "seed=$seed\n";
@@ -68,7 +68,7 @@ function start_server(int $port, array $env): array
 {
     $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'wcint-' . bin2hex(random_bytes(4));
     mkdir($dir . '/src', 0777, true);
-    foreach (['app.php', 'bootstrap.php'] as $f) {
+    foreach (['app.php', 'bootstrap.php', 'db.php', 'repo.php', 'seed_data.php'] as $f) {
         copy(__DIR__ . '/../src/' . $f, "$dir/src/$f");
     }
     file_put_contents("$dir/router.php", '<?php require_once __DIR__ . "/src/app.php";' .
@@ -100,7 +100,7 @@ function stop_server(array $s): void
         proc_terminate($s['proc']);
         proc_close($s['proc']);
     }
-    foreach (['src/app.php', 'src/bootstrap.php', 'router.php', 'server.log'] as $f) {
+    foreach (['src/app.php', 'src/bootstrap.php', 'src/db.php', 'src/repo.php', 'src/seed_data.php', 'router.php', 'server.log'] as $f) {
         @unlink($s['dir'] . '/' . $f);
     }
     @rmdir($s['dir'] . '/src');
@@ -111,20 +111,29 @@ $env = load_env(__DIR__ . '/../.env');
 $lockHash = test_lock_hash($env);
 $db = new Supabase($env['SUPABASE_URL'] ?? '', $env['SUPABASE_SERVICE_KEY'] ?? '');
 $servers = [];
-if ($secret === '' || $pwHash === '' || $lockHash === '') {
-    echo "[FAIL] APP_SESSION_SECRET and APP_PASSWORD_HASH must be set in the environment\n";
+if ($secret === '' || $lockHash === '') {
+    echo "[FAIL] APP_SESSION_SECRET must be set in the environment\n";
     exit(1);
 }
 test_lock_clear($env);
+// v2 auth: throw-away zz owner inserted directly; removed in finally and on shutdown (shared prod DB).
+$adb = Db::fromEnv($env);
+register_shutdown_function(fn() => test_users_cleanup($adb));
+test_users_cleanup($adb);
+$zu = test_user_create($adb, 'owner');
+$pw = $zu['password']; // $argv[2] (legacy password) is no longer used for login (replaced by Requirement 5)
+$uname = $zu['username'];
+$login = fn(string $p) => ['username' => $uname, 'password' => $p];
 
 try {
     echo "\n== 1. Cookie checks over HTTP (main server) ==\n";
-    [$c, $j, , $h] = req($base, 'POST', 'login', ['password' => $pw]);
+    [$c, $j, , $h] = req($base, 'POST', 'login', $login($pw));
     $cookie = cookie_from($h);
     ok($c === 200 && $cookie !== '', 'login returns wc_auth cookie', (string)$c);
     [$c] = req($base, 'GET', 'state', null, $cookie);
     ok($c === 200, 'valid cookie -> state 200', (string)$c);
-    $own = auth_sign($secret, $pwHash, time());
+    $zrow = repo_user_by_id($adb, $zu['id']);
+    $own = auth_sign($secret, $zrow, time()); // v1: auth_sign($secret, $pwHash, ...); replaced by Requirement 5
     [$c] = req($base, 'GET', 'state', null, $own);
     ok($c === 200, 'cookie signed by the test with the shared secret -> 200', (string)$c);
     [$c] = req($base, 'GET', 'state', null, 'x' . substr($own, 1));
@@ -134,14 +143,29 @@ try {
     $t[$dot + 3] = $t[$dot + 3] === 'A' ? 'B' : 'A';
     [$c] = req($base, 'GET', 'state', null, $t);
     ok($c === 401, 'tampered signature -> 401', (string)$c);
-    [$c] = req($base, 'GET', 'state', null, auth_sign($secret, $pwHash, time() - 100000, 10));
+    [$c] = req($base, 'GET', 'state', null, auth_sign($secret, $zrow, time() - 100000, 10));
     ok($c === 401, 'expired cookie -> 401', (string)$c);
     [$c] = req($base, 'GET', 'state', null, substr($own, 0, $dot));
     ok($c === 401, 'unsigned cookie -> 401', (string)$c);
     [$c] = req($base, 'GET', 'state', null, 'garbage..');
     ok($c === 401, 'malformed cookie -> 401', (string)$c);
-    [$c] = req($base, 'GET', 'state', null, auth_sign($secret, password_hash('other', PASSWORD_DEFAULT), time()));
-    ok($c === 401, 'cookie with wrong password fingerprint -> 401', (string)$c);
+    // Replaced by Requirement 5: the password-fingerprint check became DB-backed checks (pwc, active, user exists).
+    [$c] = req($base, 'GET', 'state', null, auth_sign($secret, $zrow, time(), AUTH_LIFETIME, 0));
+    ok($c === 401, 'cookie with stale pwc (older than pw_changed_at) -> 401 (replaced by Requirement 5)', (string)$c);
+    [$c] = req($base, 'GET', 'state', null, auth_sign($secret, array_merge($zrow, ['id' => '99999999-9999-4999-8999-999999999999']), time()));
+    ok($c === 401, 'validly signed cookie for a non-existent user -> 401 (Requirement 5)', (string)$c);
+    $adb->patch('users', 'id=eq.' . $zu['id'], ['pw_changed_at' => gmdate('c', time() + 3600)]);
+    [$c] = req($base, 'GET', 'state', null, $own);
+    ok($c === 401, 'password changed after the cookie was issued -> old cookie 401 (replaced by Requirement 5)', (string)$c);
+    $adb->patch('users', 'id=eq.' . $zu['id'], ['pw_changed_at' => $zrow['pw_changed_at'], 'active' => false]);
+    [$c] = req($base, 'GET', 'state', null, $own);
+    ok($c === 401, 'deactivated user -> cookie 401 (Requirement 5)', (string)$c);
+    [$c] = req($base, 'POST', 'login', $login($pw));
+    ok($c === 401, 'deactivated user cannot log in -> 401 (Requirement 5)', (string)$c);
+    $adb->patch('users', 'id=eq.' . $zu['id'], ['active' => true]);
+    test_lock_clear($env);
+    [$c] = req($base, 'GET', 'state', null, $own);
+    ok($c === 200, 'reactivated user with matching pwc -> cookie accepted again', (string)$c);
 
     echo "\n== 2. Property over HTTP: mutated cookies -> 401, past exp -> 401, future exp -> 200 ==\n";
     $alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -168,8 +192,8 @@ try {
     $info = '';
     for ($i = 0; $i < 8; $i++) {
         $past = -mt_rand(0, 10_000_000);
-        [$c] = req($base, 'GET', 'state', null, auth_sign($secret, $pwHash, time(), $past - 5));
-        [$f] = req($base, 'GET', 'state', null, auth_sign($secret, $pwHash, time(), mt_rand(60, 10_000_000)));
+        [$c] = req($base, 'GET', 'state', null, auth_sign($secret, $zrow, time(), $past - 5));
+        [$f] = req($base, 'GET', 'state', null, auth_sign($secret, $zrow, time(), mt_rand(60, 10_000_000)));
         if ($c !== 401 || $f !== 200) {
             $bad++;
             $info = "past=$past -> $c, future -> $f";
@@ -179,29 +203,38 @@ try {
 
     echo "\n== 3. Lockout counter (direct DB checks, test IP row only) ==\n";
     test_lock_clear($env);
-    req($base, 'POST', 'login', ['password' => 'bad1']);
-    req($base, 'POST', 'login', ['password' => 'bad2']);
+    req($base, 'POST', 'login', $login('bad1'));
+    req($base, 'POST', 'login', $login('bad2'));
     $row = $db->lockGet($lockHash);
     ok((int)($row['fails'] ?? -1) === 2, 'counter increments per failure (2 failures -> fails=2)', json_encode($row));
-    req($base, 'POST', 'login', ['password' => 'bad3']);
-    req($base, 'POST', 'login', ['password' => 'bad4']);
+    req($base, 'POST', 'login', $login('bad3'));
+    req($base, 'POST', 'login', $login('bad4'));
     ok((int)($db->lockGet($lockHash)['fails'] ?? -1) === 4, '4 failures -> fails=4, not locked');
-    [$c, , , $h] = req($base, 'POST', 'login', ['password' => $pw]);
+    [$c, , , $h] = req($base, 'POST', 'login', $login($pw));
     ok($c === 200, 'correct password with 4 prior failures -> 200', (string)$c);
     ok($db->lockGet($lockHash) === null, 'success resets (deletes) the counter row');
-    [$c] = req($base, 'POST', 'login', ['password' => 'bad-after-reset']);
+    [$c] = req($base, 'POST', 'login', $login('bad-after-reset'));
     ok($c === 401, 'first failure after reset -> 401, not 429', (string)$c);
     ok((int)($db->lockGet($lockHash)['fails'] ?? -1) === 1, 'counter restarted at 1');
+    // v1: the 5th failure returned 401 and the 6th 429; replaced by Requirement 6 AC1: the 5th failure returns 429.
     $codes = [];
-    for ($i = 0; $i < 4; $i++) {
-        [$codes[]] = req($base, 'POST', 'login', ['password' => 'bad-lock' . $i]);
+    for ($i = 0; $i < 3; $i++) {
+        [$codes[]] = req($base, 'POST', 'login', $login('bad-lock' . $i));
     }
+    [$c5, $j5, , $h5] = req($base, 'POST', 'login', $login('bad-lock-5th'));
     $row = $db->lockGet($lockHash);
-    ok($codes === [401, 401, 401, 401] && !empty($row['lock_until']) && strtotime((string)$row['lock_until']) > time()
-        && (int)$row['fails'] === 0, '5th failure sets lock_until in the future and resets fails', json_encode([$codes, $row]));
-    [$c] = req($base, 'POST', 'login', ['password' => 'bad-locked']);
+    $retryHdr = '';
+    foreach ($h5 as $l) {
+        if (stripos($l, 'retry-after:') === 0) {
+            $retryHdr = trim(substr($l, 12));
+        }
+    }
+    ok($codes === [401, 401, 401] && $c5 === 429 && ($j5['retry_after'] ?? 0) === 300 && $retryHdr === '300'
+        && !empty($row['lock_until']) && strtotime((string)$row['lock_until']) > time()
+        && (int)$row['fails'] === 0, '5th failure sets lock_until, resets fails and returns 429 + Retry-After (replaced by Requirement 6)', json_encode([$codes, $c5, $retryHdr, $row]));
+    [$c] = req($base, 'POST', 'login', $login('bad-locked'));
     ok($c === 429, 'locked -> 429 (new connection, no cookie jar)', (string)$c);
-    [$c] = req($base, 'POST', 'login', ['password' => $pw]);
+    [$c] = req($base, 'POST', 'login', $login($pw));
     ok($c === 429, 'correct password blocked while locked', (string)$c);
     test_lock_clear($env);
 
@@ -210,28 +243,23 @@ try {
         'SUPABASE_URL' => 'http://127.0.0.1:9', 'SUPABASE_SERVICE_KEY' => 'fake-service-key-xyz',
         'APP_PASSWORD_HASH' => $pwHash, 'APP_SESSION_SECRET' => $secret,
     ]);
-    [$c, , $raw] = req($s503['base'], 'POST', 'login', ['password' => $pw]);
+    [$c, , $raw] = req($s503['base'], 'POST', 'login', $login($pw));
     ok($c === 503, 'counter call fails -> login (correct password) -> 503', "$c $raw");
-    [$c] = req($s503['base'], 'POST', 'login', ['password' => 'wrong']);
+    [$c] = req($s503['base'], 'POST', 'login', $login('wrong'));
     ok($c === 503, 'counter call fails -> login (wrong password) -> 503', (string)$c);
     [$c] = req($s503['base'], 'GET', 'state');
     ok($c === 401, 'counter failure does not affect unauthenticated state -> 401', (string)$c);
     [$c] = req($s503['base'], 'GET', 'state', null, $cookie);
-    ok($c === 502, 'control: cookie from main server passes auth here (DB then fails -> 502)', (string)$c);
-
-    echo "\n-- changing APP_PASSWORD_HASH invalidates an existing cookie --\n";
-    $servers[] = $sHash = start_server(8096, [
-        'SUPABASE_URL' => 'http://127.0.0.1:9', 'SUPABASE_SERVICE_KEY' => 'fake-service-key-xyz',
-        'APP_PASSWORD_HASH' => password_hash('a-different-password', PASSWORD_DEFAULT), 'APP_SESSION_SECRET' => $secret,
-    ]);
-    [$c] = req($sHash['base'], 'GET', 'state', null, $cookie);
-    ok($c === 401, 'same secret, different APP_PASSWORD_HASH -> old cookie -> 401', (string)$c);
+    // v1: 502 (cookie needed no DB, then state failed). Replaced by Requirement 5: the user is loaded from the DB
+    // on every request, so an unreachable DB makes authentication itself fail closed with 503.
+    ok($c === 503, 'control: validly signed cookie but DB unreachable -> 503 fail closed (replaced by Requirement 5)', (string)$c);
+    // v1 check "changing APP_PASSWORD_HASH invalidates an existing cookie" is replaced by the pwc/active DB checks in section 1 (Requirement 5).
 
     echo "\n-- missing / invalid config lists names only --\n";
     $servers[] = $sMiss = start_server(8095, ['SUPABASE_URL' => 'http://missing-sentinel-value.invalid']);
     [$c, $j, $raw] = req($sMiss['base'], 'GET', 'state');
     ok($c === 500 && ($j['error'] ?? '') === 'Server not configured', 'missing config -> 500 Server not configured', "$c $raw");
-    ok(($j['missing'] ?? []) === ['SUPABASE_SERVICE_KEY', 'APP_PASSWORD_HASH', 'APP_SESSION_SECRET'], 'missing list holds the absent variable names', $raw);
+    ok(($j['missing'] ?? []) === ['SUPABASE_SERVICE_KEY', 'APP_SESSION_SECRET'], 'missing list holds the absent variable names (APP_PASSWORD_HASH no longer required: Requirement 5)', $raw);
     ok(!str_contains($raw, 'missing-sentinel-value'), 'present values are not echoed');
     $servers[] = $sShort = start_server(8094, [
         'SUPABASE_URL' => 'http://127.0.0.1:9', 'SUPABASE_SERVICE_KEY' => 'fake-service-key-xyz',
@@ -244,6 +272,7 @@ try {
     foreach ($servers as $s) {
         stop_server($s);
     }
+    test_users_cleanup($adb);
     test_lock_clear($env);
 }
 

@@ -1,0 +1,519 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create `supabase/migrations/002_v2_phase1.sql` with tables, sequence, triggers, RLS and grants": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296488964
+      },
+      {
+        "executionId": "dfda2da8-dcfa-4d27-a1d2-50fc07c9130e",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797300130333
+      },
+      {
+        "executionId": "dfda2da8-dcfa-4d27-a1d2-50fc07c9130e",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797300195734
+      }
+    ],
+    "1.2 Add the plpgsql RPC functions to the same migration file": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296489252
+      },
+      {
+        "executionId": "dfda2da8-dcfa-4d27-a1d2-50fc07c9130e",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797300201682
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797305328051
+      }
+    ],
+    "1.3 Update `supabase/schema.sql` as the full reference": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296489636
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797305333614
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797305511966
+      }
+    ],
+    "2. USER ACTION REQUIRED: apply `002_v2_phase1.sql` in Supabase": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296489751
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797305519041
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797306371528
+      }
+    ],
+    "3.1 Create `src/db.php` Supabase helper": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296489925
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797306377729
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797306640051
+      }
+    ],
+    "3.2 Create repository functions, seed data and legacy-key helper": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296490055
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797306646959
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797307818476
+      }
+    ],
+    "4.1 Rewrite cookie, login, logout and me in `src/app.php`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296490192
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797307826134
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797308406288
+      }
+    ],
+    "4.2 Add first-run `bootstrap` action": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296490346
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797308441652
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797308729576
+      }
+    ],
+    "4.3 Add Origin check, Content-Type and header rules": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296490494
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797308735738
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797308902807
+      }
+    ],
+    "4.4 Update existing tests broken by the auth rewrite": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296490687
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797308909004
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797310286243
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296490852
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797310292921
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797310299145
+      }
+    ],
+    "6.1 Implement `item.add/rename/delete/restore/reorder/save` and `group.add/rename/delete/restore/reorder`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296490987
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797310307410
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797312878660
+      }
+    ],
+    "6.2 Implement `settings.save` and the `state` action": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296491108
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797312879012
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797315510662
+      }
+    ],
+    "7.1 Implement `sync` (`?since=<seq>&limit=500`)": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296491240
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797315511098
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797315864194
+      }
+    ],
+    "8.1 Implement Owner-only `migrate` and `migrate.confirm` actions": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296491373
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797315864883
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797317922380
+      }
+    ],
+    "8.2 Create `tools/migrate.php` CLI": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296491541
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797317922749
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797318224087
+      }
+    ],
+    "9.1 Implement `users.list/create/reset_password/deactivate/delete`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296491670
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797318224335
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797321097325
+      }
+    ],
+    "9.2 Implement `password.change`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296491821
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797321097427
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797321701631
+      }
+    ],
+    "10. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296491939
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797321707365
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797321713006
+      }
+    ],
+    "11.1 Split `public/index.html` into `index.html`, `app.js` and `app.css`; add store and render": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296492068
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797321713840
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797328437236
+      }
+    ],
+    "11.2 Add per-section Edit mode, confirm dialog and undo": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296492282
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797328437368
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797328940478
+      }
+    ],
+    "11.3 Add autosave, offline queue and conflict dialog": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296492420
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797328940742
+      }
+    ],
+    "11.4 Add sync polling": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296492532
+      }
+    ],
+    "12.1 Build the themed login page": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296492672
+      }
+    ],
+    "12.2 Build the first-run setup screen": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296492795
+      }
+    ],
+    "12.3 Build the Pengguna and change-password screens": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296492940
+      }
+    ],
+    "13.1 Extend `tests/unit.php`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296493079
+      }
+    ],
+    "13.2 Extend `tests/integration.php` (core, required)": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296493189
+      }
+    ],
+    "13.3 Extend `tests/preservation.php`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296493320
+      }
+    ],
+    "13.5 Extend `tests/smoke-live.php`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296493455
+      }
+    ],
+    "13.6 Update `tests/run.php` and `tests/run-tests.ps1`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296493556
+      }
+    ],
+    "14. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296493693
+      }
+    ],
+    "15.1 Update `README.md`": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296493808
+      }
+    ],
+    "16. USER ACTION REQUIRED: deploy, first-run setup, migration and live smoke test": [
+      {
+        "executionId": "485e0d0f-4239-4a9f-b822-1795daa19281",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797296493945
+      }
+    ],
+    "1. Database migration file and schema reference": [
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797305512342
+      }
+    ],
+    "3. PHP data layer": [
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797307818770
+      }
+    ],
+    "3.3 Write unit tests for the legacy-key helper and seed data shape": [
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797308428311
+      },
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797308434860
+      }
+    ],
+    "4. Auth rewrite (individual accounts)": [
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797310286357
+      }
+    ],
+    "6. Item, group and settings API": [
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797315510825
+      }
+    ],
+    "7. Sync action": [
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797315864353
+      }
+    ],
+    "8. Migration action and CLI": [
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797318224487
+      }
+    ],
+    "9. User management and password change": [
+      {
+        "executionId": "60364211-246e-4a80-aff2-a081e3fb1df8",
+        "chatSessionId": "sess_0c70eb86-89cf-4037-8e44-a829d925ca55",
+        "timestamp": 1797321701899
+      }
+    ]
+  }
+}

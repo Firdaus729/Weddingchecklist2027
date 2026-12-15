@@ -130,3 +130,40 @@ Every checkbox and input is one row in `checklist_state`:
 | `key` | text, primary key | `dl-3`, `v0-a`, `sd` |
 | `value` | jsonb | `true`, `"1500"`, `"2027-05-01"` |
 | `updated_at` | timestamptz | set on every save |
+
+## v2 Phase 1 (accounts, editing, sync)
+
+v2 replaces the shared password and position-based storage. It adds individual accounts (Owner and Member roles), editing in the UI with stable item IDs, sync between devices every 10 s, and an offline save queue.
+
+### Upgrade an existing project
+1. In Supabase SQL Editor, run `supabase/migrations/002_v2_phase1.sql`. It is safe to re-run and never touches `checklist_state` or `login_attempts`.
+2. Deploy. No new environment variables are needed. `APP_PASSWORD_HASH` is now only used once, on the first-run setup screen.
+3. Open the site. While no accounts exist, a **Persediaan Kali Pertama** screen appears. Enter the old (v1) password and create the two Owner accounts.
+4. As an Owner, open the **Pengguna** tab and press **Migrasi data** (you can press **Cuba dulu** first for a dry run). Check every tab, then press **Sahkan migrasi**. The old `checklist_state` rows are kept as a backup.
+
+CLI alternative (local, PHP 8.1+): `php tools/migrate.php --dry-run`, `--apply`, `--status`, `--confirm`.
+
+### Local run
+```
+php -S localhost:8000 -t public dev-router.php
+```
+
+### Tests
+```
+powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Php C:\path\to\php.exe
+```
+Tests write only rows prefixed `zz` (users, items, groups, namespaced migrations) and delete them afterwards. They never run the real migration or create real users.
+
+Behind a TLS-inspecting corporate proxy, add the proxy's root certificate to the `cacert.pem` used by `curl.cainfo`, or HTTPS calls to Supabase fail with "unable to get local issuer certificate".
+
+### Manual front-end checklist
+| Step | Expected |
+|---|---|
+| Open the site while logged out | Themed login page with petals, "Log Masuk" button |
+| Enter a wrong password | "Kata laluan salah.", username kept, password cleared |
+| 5 wrong passwords | Countdown "Cuba lagi dalam N minit N saat", button disabled |
+| Log in on two phones, tick a box on one | The other shows it within about 10 s |
+| Both edit the same amount at once | One sees "Perubahan bertembung" and chooses a value |
+| Turn off Wi-Fi, edit, reload | "Offline: disimpan dalam peranti sahaja"; edits sent when back online |
+| Press Edit, delete an item | "Item dipadam · Batal" for 10 s; Batal restores it |
+| Log in as a Member | No "Pengguna" tab; "Akaun" tab has change password only |

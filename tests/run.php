@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/lib.php';
+require_once __DIR__ . '/../src/app.php';
 
 $base = $argv[1] ?? 'http://127.0.0.1:8099';
 $pw = $argv[2] ?? '';
@@ -72,6 +73,14 @@ if (!empty($env['SUPABASE_ANON_KEY'])) {
 }
 
 test_lock_clear($env); // start from a clean lockout row for the test IP
+// v2 auth: log in with a throw-away zz owner row (inserted directly); always removed on exit (shared prod DB).
+$authDb = Db::fromEnv($env);
+register_shutdown_function(fn() => test_users_cleanup($authDb));
+test_users_cleanup($authDb);
+// APP_PASSWORD_HASH's password ($pw from argv) is now only meaningful for action=bootstrap (replaced by Requirement 5).
+$u = test_user_create($authDb, 'owner');
+$legacyPw = $pw;
+$pw = $u['password']; // from here on $pw is the zz owner's password
 echo "\n== 2. API over HTTP ($base) ==\n";
 [$c, $j, $raw] = http('GET', 'state', null, '', false);
 ok($c === 401, 'state without login -> 401', "$c $raw");
@@ -81,26 +90,38 @@ ok($c === 401, 'save without login -> 401', (string)$c);
 ok($c === 415, 'form-encoded POST rejected (CSRF guard) -> 415', (string)$c);
 [$c] = http('POST', 'login', '{bad json');
 ok($c === 400, 'bad JSON -> 400', (string)$c);
-[$c] = http('POST', 'login', ['password' => 'wrong-password']);
-ok($c === 401, 'wrong password -> 401', (string)$c);
-[$c, $j] = http('POST', 'login', ['password' => $pw]);
-ok($c === 200 && ($j['ok'] ?? false), 'correct password -> 200', (string)$c);
-[$c, $j] = http('GET', 'state');
+// v1 body {password} replaced by Requirement 5: login takes {username, password}.
+[$c, $j, $raw401] = http('POST', 'login', ['username' => $u['username'], 'password' => 'wrong-password']);
+ok($c === 401, 'wrong password -> 401 (replaced by Requirement 5)', (string)$c);
+[$c, , $rawUnknown] = http('POST', 'login', ['username' => 'zz_nobody_' . bin2hex(random_bytes(3)), 'password' => 'wrong-password']);
+ok($c === 401 && $rawUnknown === $raw401, 'unknown username -> identical 401 body (Requirement 5)', "$c $rawUnknown vs $raw401");
+[$c] = http('POST', 'login', ['password' => $pw]);
+ok($c === 401, 'v1 body {password} only (no username) -> 401 (replaced by Requirement 5)', (string)$c);
+[$c, $j] = http('POST', 'login', ['username' => $u['username'], 'password' => $pw]);
+ok($c === 200 && ($j['ok'] ?? false) && ($j['user']['username'] ?? '') === $u['username'], 'correct username+password -> 200 with user (replaced by Requirement 5)', (string)$c);
+[$c, $j] = http('GET', 'me');
+ok($c === 200 && ($j['user']['role'] ?? '') === 'owner', 'me after login -> 200 owner (Requirement 5)', (string)$c);
+[$c, $j] = http('POST', 'bootstrap', ['legacy_password' => $legacyPw, 'owners' => [
+    ['username' => 'zz_boot_a', 'display_name' => 'A', 'password' => 'abcdefghijkl1'],
+    ['username' => 'zz_boot_b', 'display_name' => 'B', 'password' => 'abcdefghijkl2']]], 'application/json', false);
+ok($c === 409 && ($j['error'] ?? '') === 'already_set_up', 'bootstrap while a user exists -> 409 already_set_up (Requirement 5)', "$c " . json_encode($j));
+// v1 behaviour now lives under legacy.state / legacy.save; replaced by Requirements 4.4-4.7 and 8.1 (state, settings.save) until task 11 removes it.
+[$c, $j] = http('GET', 'legacy.state');
 ok($c === 200 && is_array($j['state'] ?? null), 'state after login -> 200 with state', (string)$c);
 $orig = $j['state'] ?? [];
-[$c, $j] = http('POST', 'save', ['changes' => ['zzapi-1' => true, 'zzapi-2' => '450']]);
+[$c, $j] = http('POST', 'legacy.save', ['changes' => ['zzapi-1' => true, 'zzapi-2' => '450']]);
 ok($c === 200 && ($j['ok'] ?? false), 'save changes -> 200', (string)$c);
-[, $j] = http('GET', 'state');
+[, $j] = http('GET', 'legacy.state');
 ok(($j['state']['zzapi-1'] ?? null) === true && ($j['state']['zzapi-2'] ?? null) === '450', 'saved values come back from state');
-[$c] = http('POST', 'save', ['changes' => ['bad key!' => true]]);
+[$c] = http('POST', 'legacy.save', ['changes' => ['bad key!' => true]]);
 ok($c === 400, 'invalid key rejected -> 400', (string)$c);
-[$c] = http('POST', 'save', ['changes' => ['k' => str_repeat('a', 201)]]);
+[$c] = http('POST', 'legacy.save', ['changes' => ['k' => str_repeat('a', 201)]]);
 ok($c === 400, 'over-long value rejected -> 400', (string)$c);
-[$c] = http('POST', 'save', ['changes' => ['k' => ['nested' => 1]]]);
+[$c] = http('POST', 'legacy.save', ['changes' => ['k' => ['nested' => 1]]]);
 ok($c === 400, 'array value rejected -> 400', (string)$c);
-[$c] = http('POST', 'save', ['changes' => ['zzapi-1' => null, 'zzapi-2' => null]]);
+[$c] = http('POST', 'legacy.save', ['changes' => ['zzapi-1' => null, 'zzapi-2' => null]]);
 ok($c === 200, 'delete via null -> 200', (string)$c);
-[, $j] = http('GET', 'state');
+[, $j] = http('GET', 'legacy.state');
 ok(is_array($j['state'] ?? null) && !isset($j['state']['zzapi-1']) && count($j['state']) === count($orig), 'test keys cleaned up, state unchanged');
 [$c] = http('GET', 'nope');
 ok($c === 404, 'unknown action -> 404', (string)$c);
@@ -113,7 +134,8 @@ echo "\n== EXPLORATION (bug condition): stateless auth cookie + config ==\n";
 // Expected to FAIL on unfixed code (session cookie, no vercel config).
 $ch = curl_init("$base/api.php?action=login");
 curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => 'POST', CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,
-    CURLOPT_POSTFIELDS => json_encode(['password' => $pw]), CURLOPT_HTTPHEADER => ['Content-Type: application/json']]);
+    CURLOPT_POSTFIELDS => json_encode(['username' => $u['username'], 'password' => $pw]), // v1 body {password} replaced by Requirement 5
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json']]);
 $resp = (string)curl_exec($ch);
 $hdrs = substr($resp, 0, (int)curl_getinfo($ch, CURLINFO_HEADER_SIZE));
 preg_match_all('/^set-cookie:\s*([^=;\s]+)=([^;\r\n]*)/mi', $hdrs, $cm);
@@ -130,11 +152,12 @@ ok(is_file("$root/api/index.php"), 'api/index.php exists', 'missing');
 echo "\n== 3. Brute-force lock ==\n";
 @unlink($jar);
 $codes = [];
-for ($i = 0; $i < 6; $i++) {
-    [$codes[]] = http('POST', 'login', ['password' => 'bad' . $i]);
+// v1: 6th attempt returned 429; replaced by Requirement 6 AC1: the 5th failure already returns 429.
+for ($i = 0; $i < 5; $i++) {
+    [$codes[]] = http('POST', 'login', ['username' => $u['username'], 'password' => 'bad' . $i]);
 }
-ok($codes[5] === 429, '6th attempt after 5 failures -> 429', implode(',', $codes));
-[$c] = http('POST', 'login', ['password' => $pw]);
+ok($codes === [401, 401, 401, 401, 429], '5th failed attempt -> 429 (replaced by Requirement 6)', implode(',', $codes));
+[$c] = http('POST', 'login', ['username' => $u['username'], 'password' => $pw]);
 ok($c === 429, 'even correct password blocked while locked', (string)$c);
 
 echo "\n== EXPLORATION (bug condition): lockout survives a fresh cookie jar ==\n";
@@ -142,7 +165,7 @@ echo "\n== EXPLORATION (bug condition): lockout survives a fresh cookie jar ==\n
 $freshJar = tempnam(sys_get_temp_dir(), 'wcjar');
 $saveJar = $jar;
 $jar = $freshJar;
-[$c] = http('POST', 'login', ['password' => 'bad-fresh-jar']);
+[$c] = http('POST', 'login', ['username' => $u['username'], 'password' => 'bad-fresh-jar']);
 ok($c === 429, 'after 5 failures, a fresh cookie jar still gets 429', (string)$c);
 $jar = $saveJar;
 @unlink($freshJar);

@@ -118,6 +118,15 @@ function cleanupLockRows(): void
 
 $stateBefore = null;
 cleanupLockRows(); // earlier test files may have left the test IP locked
+// v2 auth: v1 shared-password logins are replaced by Requirement 5 (username + password). A throw-away zz owner is
+// inserted directly and always removed (finally + shutdown), because the production DB is shared.
+require_once __DIR__ . '/../src/app.php';
+$authDb = Db::fromEnv($env);
+register_shutdown_function(fn() => test_users_cleanup($authDb));
+test_users_cleanup($authDb);
+$zu = test_user_create($authDb, 'owner');
+$pw = $zu['password'];
+$uname = $zu['username'];
 try {
     // ---------------------------------------------------------------- 1
     echo "\n== 1. Supabase header rules (unit level, capture server, fake keys) ==\n";
@@ -169,8 +178,8 @@ try {
     echo "\n== 3. Property: non-JSON content type on POST -> 415 ==\n";
     $fixed = ['application/x-www-form-urlencoded', 'text/plain', 'multipart/form-data; boundary=x', 'text/html', 'application/xml', null];
     $jarA = newJar();
-    [$c, $j, , $hd] = api('POST', 'login', $jarA, ['password' => $pw]);
-    ok($c === 200 && ($j['ok'] ?? false) === true, 'login with correct password -> 200', (string)$c);
+    [$c, $j, , $hd] = api('POST', 'login', $jarA, ['username' => $uname, 'password' => $pw]); // v1 body {password}: replaced by Requirement 5
+    ok($c === 200 && ($j['ok'] ?? false) === true, 'login with correct username+password -> 200 (replaced by Requirement 5)', (string)$c);
     $cookieLine = '';
     foreach ($hd as $l) {
         if (stripos($l, 'set-cookie:') === 0 && stripos($l, $cookieName . '=') !== false) {
@@ -209,7 +218,7 @@ try {
 
     // ---------------------------------------------------------------- 4
     echo "\n== 4. Property: save payload validation (200 vs 400) ==\n";
-    [$c, $j] = api('GET', 'state', $jarA);
+    [$c, $j] = api('GET', 'legacy.state', $jarA);
     ok($c === 200 && is_array($j['state'] ?? null), 'state after login -> 200');
     $stateBefore = $j['state'] ?? [];
     [$c] = api('GET', 'nope', $jarA);
@@ -241,7 +250,7 @@ try {
             $changes[$genKey()] = $genVal();
         }
         $body = $changes ? ['changes' => $changes] : '{"changes":{}}';
-        [$c, $j] = api('POST', 'save', $jarA, $body);
+        [$c, $j] = api('POST', 'legacy.save', $jarA, $body);
         if ($c !== 200 || ($j['ok'] ?? false) !== true) {
             $bad++;
             $badInfo = "valid payload -> $c " . json_encode($changes);
@@ -264,7 +273,7 @@ try {
             default: $changes[$genKey()] = new stdClass(); break;
         }
         // PHP's json_encode turns [0=>x] lists into arrays; cases above are object/array values or bad keys
-        [$c] = api('POST', 'save', $jarA, ['changes' => $changes]);
+        [$c] = api('POST', 'legacy.save', $jarA, ['changes' => $changes]);
         if ($c !== 400) {
             $bad++;
             $badInfo = "invalid payload -> $c " . json_encode($changes);
@@ -273,29 +282,29 @@ try {
     ok($bad === 0, "random invalid changes -> 400 ($N cases)", $badInfo);
 
     foreach ([['changes' => 'str'], ['changes' => 5], ['changes' => null], ['nochanges' => 1]] as $p) {
-        [$c] = api('POST', 'save', $jarA, $p);
+        [$c] = api('POST', 'legacy.save', $jarA, $p);
         ok($c === 400, 'non-array changes ' . json_encode($p) . ' -> 400', (string)$c);
     }
     $many = [];
     for ($i = 0; $i < 501; $i++) {
         $many['zzpres' . $i] = true;
     }
-    [$c] = api('POST', 'save', $jarA, ['changes' => $many]);
+    [$c] = api('POST', 'legacy.save', $jarA, ['changes' => $many]);
     ok($c === 400, '501 changes -> 400', (string)$c);
 
     // round trip and restore
     $k = 'zzpres-rt-' . randStr(6, 'abc123');
-    [$c] = api('POST', 'save', $jarA, ['changes' => [$k => 'v ✿']]);
-    [, $j] = api('GET', 'state', $jarA);
+    [$c] = api('POST', 'legacy.save', $jarA, ['changes' => [$k => 'v ✿']]);
+    [, $j] = api('GET', 'legacy.state', $jarA);
     ok($c === 200 && ($j['state'][$k] ?? null) === 'v ✿', 'saved value returned by state');
-    api('POST', 'save', $jarA, ['changes' => [$k => null]]);
-    [, $j] = api('GET', 'state', $jarA);
+    api('POST', 'legacy.save', $jarA, ['changes' => [$k => null]]);
+    [, $j] = api('GET', 'legacy.state', $jarA);
     ok(!isset($j['state'][$k]) && count($j['state'] ?? []) === count($stateBefore), 'delete via null restores state');
 
     // ---------------------------------------------------------------- 5
     echo "\n== 5. Wrong password, logout, RLS ==\n";
-    [$c] = api('POST', 'login', newJar(), ['password' => 'definitely-wrong-' . randStr(6, 'abc')]);
-    ok($c === 401, 'wrong password -> 401', (string)$c);
+    [$c] = api('POST', 'login', newJar(), ['username' => $uname, 'password' => 'definitely-wrong-' . randStr(6, 'abc')]); // replaced by Requirement 5
+    ok($c === 401, 'wrong password -> 401 (replaced by Requirement 5)', (string)$c);
     [$c] = api('POST', 'logout', $jarA, []);
     ok($c === 200, 'logout -> 200', (string)$c);
     [$c] = api('GET', 'state', $jarA);
@@ -314,16 +323,19 @@ try {
 
     // ---------------------------------------------------------------- 6
     echo "\n== 6. Lockout: 429 after 5 failures (own cookie jar) ==\n";
+    cleanupLockRows(); // section 5 left one failure on the counter
     $jarL = newJar();
     $codes = [];
-    for ($i = 0; $i < 6; $i++) {
-        [$codes[]] = api('POST', 'login', $jarL, ['password' => 'bad' . $i]);
+    // v1: the 6th attempt returned 429; replaced by Requirement 6 AC1: the 5th failure already returns 429.
+    for ($i = 0; $i < 5; $i++) {
+        [$codes[]] = api('POST', 'login', $jarL, ['username' => $uname, 'password' => 'bad' . $i]);
     }
-    ok($codes[5] === 429 && $codes[0] === 401, '6th attempt after 5 failures -> 429', implode(',', $codes));
-    [$c] = api('POST', 'login', $jarL, ['password' => $pw]);
+    ok($codes[4] === 429 && $codes[0] === 401 && $codes[3] === 401, '5th failed attempt -> 429 (replaced by Requirement 6)', implode(',', $codes));
+    [$c] = api('POST', 'login', $jarL, ['username' => $uname, 'password' => $pw]);
     ok($c === 429, 'correct password blocked while locked', (string)$c);
 } finally {
     cleanupRows();
+    test_users_cleanup($authDb);
     cleanupLockRows();
     foreach ($jars as $j) {
         @unlink($j);
