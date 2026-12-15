@@ -41,7 +41,7 @@ function call(string $base, string $jar, string $method, string $action, ?array 
 function settings_snapshot(Db $db): array
 {
     $m = [];
-    foreach ($db->get('settings', 'select=key,value,revision,updated_by') as $r) {
+    foreach ($db->get('settings', 'select=key,value,revision,updated_by&order=key.asc') as $r) {
         $m[$r['key']] = $r;
     }
     return $m;

@@ -60,7 +60,8 @@ try {
 
     // --- real run in a namespace
     $r = run_migration($db, $env, null, false, $ns1, $fixture);
-    ok(($r['groups_created'] ?? 0) === 14 && count($seed) === 14, 'groups_created = 14', json_encode($r));
+    // Phase 2 seed has 16 groups (two empty majlis groups in Tempahan).
+    ok(($r['groups_created'] ?? 0) === 16 && count($seed) === 16, 'groups_created = 16', json_encode($r));
     ok(($r['items_created'] ?? 0) === $seedItems, "items_created = seed item count ($seedItems)", json_encode($r));
     ok(($r['mapped'] ?? 0) === 10 && ($r['unmapped'] ?? 0) === 2, 'mapped 10 / unmapped 2', json_encode($r));
     $um = (array)($r['unmapped_keys'] ?? []);
@@ -69,7 +70,7 @@ try {
     ok(($r['already_migrated'] ?? true) === false && ($r['rolled_back'] ?? true) === false, 'not already_migrated, not rolled back');
 
     $rows = ns_rows($db, $ns1);
-    ok(count($rows['groups']) === 14 && count($rows['items']) === $seedItems, 'rows exist in DB for the namespace');
+    ok(count($rows['groups']) === 16 && count($rows['items']) === $seedItems, 'rows exist in DB for the namespace');
     // round trip: locate items by (legacy group label, position)
     $gidByLabel = [];
     foreach ($rows['groups'] as $g) {
@@ -103,11 +104,11 @@ try {
     $r2 = run_migration($db, $env, null, false, $ns1, $fixture);
     ok(($r2['already_migrated'] ?? false) === true && ($r2['groups_created'] ?? -1) === 0 && ($r2['items_created'] ?? -1) === 0
         && ($r2['mapped'] ?? -1) === 0 && ($r2['unmapped'] ?? -1) === 0, 'second run: already_migrated with zero counts', json_encode($r2));
-    ok(count(ns_rows($db, $ns1)['groups']) === 14, 'second run created nothing');
+    ok(count(ns_rows($db, $ns1)['groups']) === 16, 'second run created nothing');
 
     // --- dry run in a fresh namespace
     $d = run_migration($db, $env, null, true, $ns2, $fixture);
-    ok(($d['rolled_back'] ?? false) === true && ($d['dry_run'] ?? false) === true && ($d['groups_created'] ?? 0) === 14, 'dry run reports counts and rolled_back', json_encode($d));
+    ok(($d['rolled_back'] ?? false) === true && ($d['dry_run'] ?? false) === true && ($d['groups_created'] ?? 0) === 16, 'dry run reports counts and rolled_back', json_encode($d));
     $dr = ns_rows($db, $ns2);
     ok($dr['groups'] === [] && $dr['items'] === [], 'dry run created no rows');
     ok(count($db->get('meta', 'select=key&key=eq.' . rawurlencode("migrated_at:$ns2"))) === 0, 'dry run left no migrated_at');

@@ -14,7 +14,13 @@ function esc(s) {
 }
 function rm(n) { return "RM " + (Number(n) || 0).toLocaleString("en-MY", { maximumFractionDigits: 2 }); }
 function num(v) { const n = parseFloat(v); return isFinite(n) ? n : 0; }
-function baki(data) { return Math.max(0, num(data.a) - num(data.d)); }
+/** Bayaran 1 is the v1 Deposit field `d`; Bayaran 2-4 are b2..b4. Sums in sen to avoid float drift. */
+const PAY_FIELDS = ["d", "b2", "b3", "b4"];
+function paid(data) { return PAY_FIELDS.reduce((s, f) => s + Math.round(num(data[f]) * 100), 0) / 100; }
+function baki(data) { return Math.max(0, (Math.round(num(data.a) * 100) - Math.round(paid(data) * 100)) / 100); }
+function overpaid(data) { return Math.round(paid(data) * 100) > Math.round(num(data.a) * 100) && num(data.a) > 0; }
+const PRIORITY = { 1: { t: "Segera", c: "p1" }, 2: { t: "Penting", c: "p2" }, 3: { t: "Biasa", c: "p3" } };
+function prRank(i) { const p = i.data && i.data.pr; return p >= 1 && p <= 3 ? p : 9; }
 
 const klDateTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
@@ -73,6 +79,7 @@ function loadState(j) {
   (j.items || []).forEach(i => { i.data = i.data || {}; ITEMS[i.id] = i; });
   SYNC_POS = j.sync_position || 0;
   USER = j.user || USER;
+  ATT = j.attachment_counts || {};
 }
 /** Load fresh server state, switch per-user storage, re-apply queued edits, cache it. */
 function applyFreshState(j) {
@@ -113,11 +120,19 @@ function progressOf(list) {
   list.forEach(i => { if (i.data.c) d++; });
   return [d, list.length];
 }
-function budgetTotals() {
+/** [Jumlah, Dibayar, Baki] for all Tempahan items, or only one majlis group when gid is given. */
+function budgetTotals(gid) {
   let a = 0, d = 0, b = 0;
-  liveItems("tempahan").forEach(i => { a += num(i.data.a); d += num(i.data.d); b += baki(i.data); });
+  liveItems("tempahan").forEach(i => {
+    if (gid && i.group_id !== gid) return;
+    a += num(i.data.a); d += paid(i.data); b += baki(i.data);
+  });
   return [a, d, b];
 }
+/** Tempahan items: priority first (Segera, Penting, Biasa, none), then the user's order. */
+function tempahanSort(a, b) { return (prRank(a) - prRank(b)) || byPos(a, b); }
+let TEMP_FILTER = "all"; // group id of the selected majlis, or "all"
+let ATT = {};            // item id -> receipt count
 function barangTotals() {
   let a = 0, bought = 0;
   liveItems("barangan").forEach(i => { const p = num(i.data.p); a += p; if (i.data.c) bought += p; });
@@ -147,19 +162,33 @@ function numInput(i, f, label) {
   const v = i.data[f];
   return '<div><span>' + label + '</span><input type="number" min="0" step="0.01" inputmode="decimal" data-id="' + esc(i.id) + '" data-f="' + f + '" value="' + esc(v == null ? "" : v) + '"></div>';
 }
+function prBadge(i) {
+  const p = PRIORITY[i.data.pr];
+  return p ? '<span class="prb ' + p.c + '">' + p.t + "</span>" : "";
+}
+function receiptBtn(i) {
+  const n = ATT[i.id] || 0;
+  return '<button type="button" class="ib txt rcb" data-act="receipts" data-id="' + esc(i.id) + '" aria-label="Resit untuk ' + esc(i.label) + '">📎 Resit' + (n ? " (" + n + ")" : "") + "</button>";
+}
+function balHtml(i) {
+  return rm(baki(i.data)) + (overpaid(i.data) ? ' <span class="warn">Terlebih bayar ' + rm(paid(i.data) - num(i.data.a)) + "</span>" : "");
+}
 function vendorRow(i) {
   const d = !!i.data.c;
   return '<div class="v"><div class="top"><input type="checkbox" data-id="' + esc(i.id) + '" data-f="c"' + (d ? " checked" : "") + '>' +
-    '<div class="body"><span class="lb' + (d ? " done" : "") + '">' + esc(i.label) + "</span>" + attrLine(i) + "</div></div>" +
-    '<div class="nums">' + numInput(i, "a", "Jumlah (RM)") + numInput(i, "d", "Deposit (RM)") +
-    '<div><span>Baki</span><div class="bal" data-b="' + esc(i.id) + '">' + rm(baki(i.data)) + "</div></div></div></div>";
+    '<div class="body"><span class="lb' + (d ? " done" : "") + '">' + esc(i.label) + "</span> " + prBadge(i) + attrLine(i) + "</div></div>" +
+    '<div class="nums n2">' + numInput(i, "a", "Jumlah (RM)") +
+    '<div><span>Baki belum dibayar</span><div class="bal" data-b="' + esc(i.id) + '">' + balHtml(i) + "</div></div></div>" +
+    '<div class="nums n4">' + numInput(i, "d", "Bayaran 1") + numInput(i, "b2", "Bayaran 2") + numInput(i, "b3", "Bayaran 3") + numInput(i, "b4", "Bayaran 4") + "</div>" +
+    '<div class="rrow">' + receiptBtn(i) + "</div></div>";
 }
 function barangRow(i) {
   const d = !!i.data.c;
   return '<div class="v"><div class="top"><input type="checkbox" data-id="' + esc(i.id) + '" data-f="c"' + (d ? " checked" : "") + '>' +
     '<div class="body"><span class="lb' + (d ? " done" : "") + '">' + esc(i.label) + "</span>" + attrLine(i) + "</div></div>" +
     '<div class="nums n2"><div><span>Tarikh siap</span><input class="t" type="date" data-id="' + esc(i.id) + '" data-f="dt" value="' + esc(i.data.dt || "") + '"></div>' +
-    numInput(i, "p", "Harga (RM)") + "</div></div>";
+    numInput(i, "p", "Harga (RM)") + "</div>" +
+    '<div class="rrow">' + receiptBtn(i) + "</div></div>";
 }
 const ROW = { ringkasan: checkRow, dokumen: checkRow, tempahan: vendorRow, barangan: barangRow };
 
@@ -178,6 +207,7 @@ function editRow(section, i, idx, n) {
   return '<div class="er"><input class="t" type="text" maxlength="120" value="' + esc(i.label) + '" aria-label="Nama item" data-e="item-rename" data-id="' + esc(i.id) + '">' +
     '<div class="erb">' +
     (section === "dokumen" ? '<label class="opt"><input type="checkbox" data-e="item-opt" data-id="' + esc(i.id) + '"' + (i.optional ? " checked" : "") + "> Jika berkenaan</label>" : "") +
+    (section === "tempahan" ? tempahanEditControls(i) : "") +
     ibtn("item-up", i.id, "Naik", "↑", idx === 0) + ibtn("item-down", i.id, "Turun", "↓", idx === n - 1) + ibtn("item-del", i.id, "Padam item", "🗑") +
     "</div></div>";
 }
@@ -191,13 +221,38 @@ function sectionBar(section) {
   const on = EDIT[section];
   return '<div class="sbar"><button type="button" class="ebtn' + (on ? " on" : "") + '" data-act="edit" data-sec="' + section + '" aria-pressed="' + on + '">' + (on ? "Siap" : "Edit") + "</button></div>";
 }
+/** Edit-mode controls for a Tempahan item: priority and "Pindah ke…" majlis. */
+function tempahanEditControls(i) {
+  const pr = i.data.pr || "";
+  const opts = [["", "Tiada keutamaan"], ["1", "🔴 Segera"], ["2", "🟠 Penting"], ["3", "🟢 Biasa"]]
+    .map(o => '<option value="' + o[0] + '"' + (String(pr) === o[0] ? " selected" : "") + ">" + o[1] + "</option>").join("");
+  const gs = groupsOf("tempahan").map(g => '<option value="' + esc(g.id) + '"' + (g.id === i.group_id ? " selected" : "") + ">" + esc(g.label) + "</option>").join("");
+  return '<select class="sel" data-e="item-pr" data-id="' + esc(i.id) + '" aria-label="Keutamaan">' + opts + "</select>" +
+    '<select class="sel" data-e="item-move" data-id="' + esc(i.id) + '" aria-label="Pindah ke majlis">' + gs + "</select>";
+}
+/** Majlis chips + totals for the selected majlis (Tempahan tab). */
+function tempahanHead() {
+  const gs = groupsOf("tempahan");
+  if (TEMP_FILTER !== "all" && !GROUPS[TEMP_FILTER]) TEMP_FILTER = "all";
+  const chip = (id, label) => '<button type="button" class="chip' + (TEMP_FILTER === id ? " on" : "") + '" data-act="majlis" data-id="' + esc(id) + '">' + esc(label) + "</button>";
+  const short = l => String(l).replace(/^Majlis\s+/i, "");
+  const t = budgetTotals(TEMP_FILTER === "all" ? null : TEMP_FILTER);
+  const title = TEMP_FILTER === "all" ? "Semua majlis" : GROUPS[TEMP_FILTER].label;
+  return '<div class="chips" role="tablist">' + gs.map(g => chip(g.id, short(g.label))).join("") + chip("all", "Semua") + "</div>" +
+    '<div class="card"><h2>Bajet: ' + esc(title) + '</h2><div class="tot"><div><span class="small">Jumlah</span><b id="m0">' + rm(t[0]) +
+    '</b></div><div><span class="small">Dibayar</span><b id="m1">' + rm(t[1]) + '</b></div><div><span class="small">Baki</span><b id="m2">' + rm(t[2]) + "</b></div></div>" +
+    '<p class="small">Disusun ikut keutamaan: 🔴 Segera, 🟠 Penting, 🟢 Biasa. Tetapkan dalam mod Edit.</p></div>';
+}
 function sectionCards(section, withBar) {
-  const gs = groupsOf(section), ed = EDIT[section];
+  const ed = EDIT[section];
+  let gs = groupsOf(section);
+  if (section === "tempahan" && TEMP_FILTER !== "all") gs = gs.filter(g => g.id === TEMP_FILTER);
   const bar = sectionBar(section);
   const addG = ed && GROUP_EDIT[section] ? '<div class="card">' + addForm("group-add", section, "Kumpulan baharu", "+ Tambah kumpulan") + "</div>" : "";
   if (!gs.length) return bar + '<div class="card"><div class="empty">Tiada item lagi.</div>' + migrationHint() + "</div>" + addG;
   return bar + gs.map((g, gi) => {
-    const its = itemsOfGroup(g.id);
+    let its = itemsOfGroup(g.id);
+    if (section === "tempahan") its = its.slice().sort(tempahanSort);
     return '<div class="card">' + groupHead(section, g, gi, gs.length) +
       (section === "dokumen" && !ed && its.some(i => i.optional) ? '<p class="small">Item bertanda “Jika berkenaan” hanya perlu jika situasi anda terlibat.</p>' : "") +
       (its.length ? its.map((i, ii) => ed ? editRow(section, i, ii, its.length) : ROW[section](i)).join("") : '<div class="empty">Tiada item lagi.</div>') +
@@ -220,7 +275,7 @@ function accountView() {
     '<label for="cpo">Kata laluan semasa</label><input class="t" type="password" id="cpo" autocomplete="current-password">' +
     '<label for="cpn">Kata laluan baharu (8 hingga 128 aksara)</label><input class="t" type="password" id="cpn" autocomplete="new-password" maxlength="128">' +
     '<p class="small lerr" id="cperr" role="alert"></p><button type="submit" class="go">Simpan kata laluan</button></form></div>';
-  if (!isOwner()) return pw;
+  if (!isOwner()) return activityCard() + pw;
   return '<div class="card"><h2>Migrasi Data</h2><div id="mstat" class="small">Memuat…</div><div id="mres" class="mres"></div></div>' +
     '<div class="card"><h2>Pengguna</h2><div id="ulist" class="ulist small">Memuat…</div></div>' +
     '<div class="card"><h2>Tambah Pengguna</h2><form id="uf" class="form2" novalidate>' +
@@ -228,7 +283,7 @@ function accountView() {
     '<label for="nd">Nama paparan</label><input class="t" id="nd" maxlength="50">' +
     '<label for="nr">Peranan</label><select id="nr"><option value="member">Ahli (Member)</option><option value="owner">Pemilik (Owner)</option></select>' +
     '<label for="np">Kata laluan awal (8 hingga 128 aksara)</label><input class="t" type="password" id="np" autocomplete="new-password" maxlength="128">' +
-    '<p class="small lerr" id="uerr" role="alert"></p><button type="submit" class="go">Tambah</button></form></div>' + pw;
+    '<p class="small lerr" id="uerr" role="alert"></p><button type="submit" class="go">Tambah</button></form></div>' + activityCard() + pw;
 }
 const ROLE_MS = { owner: "Pemilik", member: "Ahli" };
 function loadAccountData() {
@@ -350,8 +405,17 @@ function eventCard() {
 }
 function budgetCard() {
   const t = budgetTotals();
+  const per = groupsOf("tempahan").map(g => {
+    const m = budgetTotals(g.id);
+    return m[0] || m[1] ? '<div class="small">' + esc(g.label) + ": Jumlah " + rm(m[0]) + " · Dibayar " + rm(m[1]) + " · Baki " + rm(m[2]) + "</div>" : "";
+  }).join("");
   return '<div class="card"><h2>Bajet Tempahan</h2><div class="tot"><div><span class="small">Jumlah</span><b id="t0">' + rm(t[0]) +
-    '</b></div><div><span class="small">Deposit</span><b id="t1">' + rm(t[1]) + '</b></div><div><span class="small">Baki</span><b id="t2">' + rm(t[2]) + "</b></div></div></div>";
+    '</b></div><div><span class="small">Dibayar</span><b id="t1">' + rm(t[1]) + '</b></div><div><span class="small">Baki</span><b id="t2">' + rm(t[2]) + "</b></div></div>" +
+    per + exportBar() + "</div>";
+}
+function exportBar() {
+  return '<div class="xbar"><button type="button" class="ib txt" data-act="print">🖨 Cetak / Simpan PDF</button>' +
+    '<button type="button" class="ib txt" data-act="xlsx">📊 Eksport Excel</button></div>';
 }
 function barangCard() {
   const t = barangTotals();
@@ -368,7 +432,7 @@ function render() {
   let h = "";
   if (currentTab === 0) h = eventCard() + budgetCard() + sectionCards("ringkasan", true);
   else if (currentTab === 1) h = sectionCards("dokumen", true);
-  else if (currentTab === 2) h = sectionCards("tempahan", false);
+  else if (currentTab === 2) h = tempahanHead() + sectionCards("tempahan", false);
   else if (currentTab === 3) h = barangCard() + sectionCards("barangan", true);
   else if (currentTab === ACCOUNT_TAB && USER) h = accountView();
   else { if (currentTab === ACCOUNT_TAB) currentTab = 4; h = guideCard(); }
@@ -377,7 +441,7 @@ function render() {
     '<button class="' + (i === currentTab ? "on" : "") + '" data-tab="' + i + '">' + esc(t) + "</button>").join("");
   const who = document.getElementById("who");
   if (who) who.textContent = USER ? (USER.display_name || USER.username) + " ·" : "";
-  if (currentTab === ACCOUNT_TAB) loadAccountData();
+  if (currentTab === ACCOUNT_TAB) { loadAccountData(); ACT_BEFORE = null; loadActivity(false); }
   renderHeader();
   renderTip();
   renderOverall();
@@ -406,9 +470,11 @@ function renderOverall() {
 function refreshDerived() {
   const t = budgetTotals(), b = barangTotals(), set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = rm(v); };
   set("t0", t[0]); set("t1", t[1]); set("t2", t[2]); set("bt", b[0]); set("bd", b[1]);
+  const m = budgetTotals(TEMP_FILTER === "all" ? null : TEMP_FILTER);
+  set("m0", m[0]); set("m1", m[1]); set("m2", m[2]);
   document.querySelectorAll("[data-b]").forEach(e => {
     const i = ITEMS[e.getAttribute("data-b")];
-    if (i) e.textContent = rm(baki(i.data));
+    if (i) e.innerHTML = balHtml(i);
   });
 }
 function renderKeepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -417,7 +483,7 @@ function renderKeepScroll() { const y = window.scrollY; render(); window.scrollT
 /* ===== 6a. Save queue: debounced autosave, offline queue, conflicts (Req 9, 10) =====
  * Every item change goes through QUEUE, persisted in localStorage "wc2_queue_<uid>" before it is sent.
  * One request in flight at a time; entries are sent in order with the item's current revision. */
-const FIELD_LABEL = { c: "Siap", a: "Jumlah", d: "Deposit", dt: "Tarikh siap", p: "Harga" };
+const FIELD_LABEL = { c: "Siap", a: "Jumlah", d: "Bayaran 1", b2: "Bayaran 2", b3: "Bayaran 3", b4: "Bayaran 4", pr: "Keutamaan", dt: "Tarikh siap", p: "Harga" };
 const DEBOUNCE_MS = 500, RETRY_MS = 15000, LS_LAST = "wc2_last_user";
 const DEBOUNCE = {};
 let QUEUE = [], flushing = false, retryTimer = null, STATE_FRESH = false;
@@ -635,7 +701,13 @@ function applySync(j) {
     } else delete ITEMS[d.id];
   });
   if (typeof j.position === "number") SYNC_POS = j.position;
-  const changed = (j.groups || []).length + (j.items || []).length + Object.keys(j.settings || {}).length + (j.deletions || []).length;
+  let attChanged = false;
+  if (j.attachment_counts) {
+    const nc = j.attachment_counts;
+    attChanged = JSON.stringify(nc) !== JSON.stringify(ATT);
+    ATT = nc;
+  }
+  const changed = (j.groups || []).length + (j.items || []).length + Object.keys(j.settings || {}).length + (j.deletions || []).length + (attChanged ? 1 : 0);
   if (!changed) return;
   cacheState();
   // Do not re-render while the user types in a text/number/date field: patch derived values only.
@@ -960,12 +1032,287 @@ function restoreEntity(kind, id) {
   }).catch(() => failed(null));
 }
 
+/* ===== 6e. Receipts (Phase 2): list, upload (compressed to JPEG in the browser), view, delete ===== */
+const RC_TARGET = 1572864; // 1.5 MB
+let RC_ITEM = null;
+function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+function receiptUrl(id) { return API_BASE + "receipt.get&id=" + encodeURIComponent(id); }
+function openReceipts(itemId) {
+  const it = ITEMS[itemId];
+  if (!it) return;
+  RC_ITEM = itemId;
+  closeReceipts();
+  const ov = document.createElement("div");
+  ov.className = "modal";
+  ov.id = "rcm";
+  ov.innerHTML = '<div class="dlg rdlg" role="dialog" aria-modal="true" aria-labelledby="rcT"><h2 id="rcT" style="margin:0 0 6px;font-size:18px"></h2>' +
+    '<div id="rcl" class="rcl small">Memuat…</div><p class="small lerr" id="rce" role="alert"></p>' +
+    '<label class="ib txt rcup">➕ Tambah resit (JPG / PNG)<input type="file" id="rcf" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple hidden></label>' +
+    '<div class="dlgb"><button type="button" class="ib txt" id="rcx">Tutup</button></div></div>';
+  ov.querySelector("#rcT").textContent = "Resit: " + it.label;
+  ov.addEventListener("click", e => { if (e.target === ov || e.target.id === "rcx") closeReceipts(); });
+  document.body.appendChild(ov);
+  ov.querySelector("#rcf").addEventListener("change", e => uploadReceipts(itemId, Array.from(e.target.files || [])));
+  ov.querySelector("#rcx").focus();
+  listReceipts(itemId);
+}
+function closeReceipts() { const o = document.getElementById("rcm"); if (o) o.remove(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("rcm")) closeReceipts(); });
+function listReceipts(itemId) {
+  api.get("receipt.list&item_id=" + encodeURIComponent(itemId)).then(j => {
+    const el = document.getElementById("rcl");
+    if (!el || RC_ITEM !== itemId) return;
+    if (j.status === 401) { showLogin(); return; }
+    if (!j.ok) { el.textContent = "Gagal memuat resit."; return; }
+    const list = j.attachments || [];
+    ATT[itemId] = list.length;
+    el.innerHTML = list.length ? list.map(a =>
+      '<div class="rc"><a href="' + esc(receiptUrl(a.id)) + '" target="_blank" rel="noopener"><img src="' + esc(receiptUrl(a.id)) + '" alt="" loading="lazy"></a>' +
+      '<div class="rcm"><a href="' + esc(receiptUrl(a.id)) + '" target="_blank" rel="noopener">' + esc(a.name) + "</a><br>" +
+      esc(fmtSize(a.size)) + (a.created_by_name ? " · " + esc(a.created_by_name) : "") + " · " + esc(fmtKL(a.created_at)) + "</div>" +
+      '<button type="button" class="ib" data-rdel="' + esc(a.id) + '" aria-label="Padam resit">🗑</button></div>').join("")
+      : "Tiada resit lagi.";
+    renderKeepScroll();
+  }).catch(() => { const el = document.getElementById("rcl"); if (el) el.textContent = "Sambungan gagal."; });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-rdel]");
+  if (!b) return;
+  const id = b.getAttribute("data-rdel"), itemId = RC_ITEM;
+  confirmDialog("Padam resit ini?", "Padam").then(ok => {
+    if (!ok) return;
+    api.post("receipt.delete", { id: id }).then(j => {
+      if (j.ok) listReceipts(itemId); else showError("Gagal memadam resit. Cuba lagi.");
+    }).catch(() => showError("Sambungan gagal."));
+  });
+});
+/** Load an image file and re-encode it as JPEG <= 1.5 MB (max 2000 px side). PNG screenshots become JPEG too. */
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const tryAt = (maxSide, q) => {
+        const s = Math.min(1, maxSide / Math.max(w, h));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); // transparent PNG -> white
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(b => {
+          if (!b) { reject(new Error("encode")); return; }
+          if (b.size <= RC_TARGET) resolve(b);
+          else if (q > 0.5) tryAt(maxSide, q - 0.15);
+          else if (maxSide > 900) tryAt(Math.round(maxSide * 0.75), 0.8);
+          else reject(new Error("too_large"));
+        }, "image/jpeg", q);
+      };
+      tryAt(2000, 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode")); };
+    img.src = url;
+  });
+}
+function blobToBase64(b) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(",")[1] || "");
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(b);
+  });
+}
+async function uploadReceipts(itemId, files) {
+  const err = document.getElementById("rce");
+  const say = t => { if (err) err.textContent = t; };
+  for (let k = 0; k < files.length; k++) {
+    const f = files[k];
+    if (!/^image\/(jpeg|png)$/.test(f.type) && !/\.(jpe?g|png)$/i.test(f.name)) { say("Hanya gambar JPG atau PNG diterima: " + f.name); continue; }
+    say("Memuat naik " + (k + 1) + "/" + files.length + "…");
+    try {
+      const blob = await compressImage(f);
+      const data = await blobToBase64(blob);
+      const name = f.name.replace(/\.(png|jpe?g)$/i, "") + ".jpg";
+      const j = await api.post("receipt.upload", { item_id: itemId, name: name, data: data });
+      if (j.status === 401) { showLogin(); return; }
+      if (!j.ok) {
+        say(j.status === 413 ? "Fail terlalu besar: " + f.name : j.status === 415 ? "Hanya gambar JPG atau PNG diterima." :
+          j.status === 409 ? "Had 20 resit untuk item ini." : "Gagal memuat naik " + f.name + ". Cuba lagi.");
+        continue;
+      }
+    } catch (e) {
+      say(e && e.message === "too_large" ? "Gambar terlalu besar walaupun selepas dikecilkan: " + f.name : "Gagal memproses " + f.name + ". Cuba gambar lain.");
+      continue;
+    }
+    say("");
+  }
+  const fi = document.getElementById("rcf");
+  if (fi) fi.value = "";
+  listReceipts(itemId);
+}
+
+/* ===== 6f. Activity log (Phase 2) ===== */
+let ACT_BEFORE = null;
+const ACT_VERB = {
+  save: "mengubah", add: "menambah", rename: "menukar nama", delete: "memadam", restore: "memulihkan", reorder: "menyusun",
+  move: "memindah", migrate: "memindahkan data lama", receipt_add: "menambah resit untuk", receipt_delete: "memadam resit untuk",
+  settings: "mengubah maklumat majlis", create_user: "menambah pengguna", reset_password: "menetapkan semula kata laluan",
+  deactivate: "menyahaktifkan pengguna", set_role: "menukar peranan", change_password: "menukar kata laluan"
+};
+function actDetail(e) {
+  const d = e.details || {};
+  if (e.action === "save") {
+    return Object.keys(d).map(f => (FIELD_LABEL[f] || f) + " → " + (f === "pr" ? ((PRIORITY[d[f]] || {}).t || "-") : fmtVal(f, d[f]))).join(", ");
+  }
+  if (e.action === "rename" && d.new) return "\u201C" + (d.old || "") + "\u201D → \u201C" + d.new + "\u201D";
+  if (e.action === "move" && d.to) return (d.from || "") + " → " + d.to;
+  if ((e.action === "receipt_add" || e.action === "receipt_delete") && d.name) return d.name;
+  return "";
+}
+function activityCard() {
+  return '<div class="card"><h2>Log Aktiviti</h2><div id="actl" class="actl small">Memuat…</div>' +
+    '<button type="button" class="ib txt" data-act="act-more" id="actm" hidden>Muat lagi</button></div>';
+}
+function loadActivity(more) {
+  const q = "activity.list" + (more && ACT_BEFORE ? "&before=" + ACT_BEFORE : "");
+  api.get(q).then(j => {
+    const el = document.getElementById("actl"), mb = document.getElementById("actm");
+    if (!el) return;
+    if (!j.ok) { el.textContent = "Gagal memuat log."; return; }
+    const rows = (j.entries || []).map(e => {
+      const det = actDetail(e);
+      return '<div class="act"><b>' + esc(e.user) + "</b> " + esc(ACT_VERB[e.action] || e.action) + (e.label ? " \u201C" + esc(e.label) + "\u201D" : "") +
+        (det ? '<div class="ad">' + esc(det) + "</div>" : "") + '<div class="at">' + esc(fmtKL(e.at)) + "</div></div>";
+    }).join("");
+    if (!more) el.innerHTML = rows || "Tiada aktiviti lagi.";
+    else el.insertAdjacentHTML("beforeend", rows);
+    const last = (j.entries || []).slice(-1)[0];
+    if (last) ACT_BEFORE = last.id;
+    if (mb) mb.hidden = !j.more;
+  }).catch(() => { const el = document.getElementById("actl"); if (el) el.textContent = "Sambungan gagal."; });
+}
+
+/* ===== 6g. Export: print/PDF of all tabs, and an .xlsx workbook (no library) ===== */
+function exportRows() {
+  const rows = { ringkasan: [], dokumen: [], tempahan: [], barangan: [] };
+  ["ringkasan", "dokumen", "barangan"].forEach(s => groupsOf(s).forEach(g => itemsOfGroup(g.id).forEach(i => rows[s].push([g.label, i]))));
+  groupsOf("tempahan").forEach(g => itemsOfGroup(g.id).slice().sort(tempahanSort).forEach(i => rows.tempahan.push([g.label, i])));
+  return rows;
+}
+function printAll() {
+  const R = exportRows(), yes = i => i.data.c ? "✓" : "";
+  const tbl = (head, body) => '<table class="pt"><thead><tr>' + head.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
+    body.map(r => "<tr>" + r.map(c => "<td>" + esc(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+  const t = budgetTotals();
+  let h = '<h1 class="pn">Husna &amp; Firdaus</h1><p>Akad Nikah: ' + esc(fmtDate(setting("akad_date"))) + " · " + esc(setting("venue")) + " · Tema " + esc(setting("theme")) +
+    (setting("recep_date") ? " · Resepsi " + esc(fmtDate(setting("recep_date"))) : "") + "<br>Dicetak: " + esc(fmtKL(new Date().toISOString())) + "</p>";
+  h += "<h2>Ringkasan</h2>" + tbl(["Kumpulan", "Langkah", "Siap"], R.ringkasan.map(([g, i]) => [g, i.label, yes(i)]));
+  h += "<h2>Dokumen</h2>" + tbl(["Kumpulan", "Dokumen", "Siap"], R.dokumen.map(([g, i]) => [g, i.label + (i.optional ? " (Jika berkenaan)" : ""), yes(i)]));
+  h += "<h2>Tempahan</h2><p>Jumlah " + rm(t[0]) + " · Dibayar " + rm(t[1]) + " · Baki " + rm(t[2]) + "</p>" +
+    tbl(["Majlis", "Item", "Keutamaan", "Siap", "Jumlah", "B1", "B2", "B3", "B4", "Baki", "Resit"],
+      R.tempahan.map(([g, i]) => [g, i.label, (PRIORITY[i.data.pr] || {}).t || "", yes(i), rm(i.data.a), rm(i.data.d), rm(i.data.b2), rm(i.data.b3), rm(i.data.b4), rm(baki(i.data)), ATT[i.id] || ""]));
+  const bt = barangTotals();
+  h += "<h2>Barangan</h2><p>Jumlah harga " + rm(bt[0]) + " · Dah dibeli " + rm(bt[1]) + "</p>" +
+    tbl(["Kumpulan", "Item", "Siap", "Tarikh siap", "Harga", "Resit"], R.barangan.map(([g, i]) => [g, i.label, yes(i), i.data.dt ? fmtDate(i.data.dt) : "", rm(i.data.p), ATT[i.id] || ""]));
+  let pv = document.getElementById("printv");
+  if (!pv) { pv = document.createElement("div"); pv.id = "printv"; document.body.appendChild(pv); }
+  pv.innerHTML = h;
+  document.body.classList.add("printing");
+  const done = () => { document.body.classList.remove("printing"); pv.innerHTML = ""; window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  setTimeout(() => { window.print(); setTimeout(() => { if (document.body.classList.contains("printing")) done(); }, 1000); }, 50);
+}
+/* Minimal .xlsx writer: stored (uncompressed) ZIP + SpreadsheetML with inline strings. */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const head = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+    parts.push(new Uint8Array(head), name, data);
+    central.push([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length),
+      u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off)), name);
+    off += head.length + name.length + data.length;
+  });
+  let csize = 0;
+  central.forEach((c, k) => { if (k % 2 === 0) { parts.push(new Uint8Array(c)); csize += c.length; } else { parts.push(c); csize += c.length; } });
+  parts.push(new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(csize), u32(off), u16(0))));
+  return new Blob(parts, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function xmlEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ""); }
+function colName(n) { let s = ""; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function sheetXml(rows) {
+  const body = rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => {
+    const ref = colName(ci) + (ri + 1);
+    if (typeof v === "number" && isFinite(v)) return '<c r="' + ref + '"' + (ri === 0 ? "" : ' s="1"') + "><v>" + v + "</v></c>";
+    return '<c r="' + ref + '" t="inlineStr"' + (ri === 0 ? ' s="2"' : "") + "><is><t xml:space=\"preserve\">" + xmlEsc(v) + "</t></is></c>";
+  }).join("") + "</row>").join("");
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + body + "</sheetData></worksheet>";
+}
+function exportXlsx() {
+  const R = exportRows(), yes = i => i.data.c ? "Ya" : "", n = v => (v == null || v === "" ? "" : num(v));
+  const sheets = [
+    ["Maklumat", [["Perkara", "Nilai"], ["Akad Nikah", setting("akad_date")], ["Tarikh Resepsi", setting("recep_date")], ["Tempat", setting("venue")], ["Tema", setting("theme")], ["Dieksport", fmtKL(new Date().toISOString())]]],
+    ["Ringkasan", [["Kumpulan", "Langkah", "Siap"]].concat(R.ringkasan.map(([g, i]) => [g, i.label, yes(i)]))],
+    ["Dokumen", [["Kumpulan", "Dokumen", "Jika berkenaan", "Siap"]].concat(R.dokumen.map(([g, i]) => [g, i.label, i.optional ? "Ya" : "", yes(i)]))],
+    ["Tempahan", [["Majlis", "Item", "Keutamaan", "Siap", "Jumlah (RM)", "Bayaran 1", "Bayaran 2", "Bayaran 3", "Bayaran 4", "Dibayar", "Baki", "Bil. resit"]]
+      .concat(R.tempahan.map(([g, i]) => [g, i.label, (PRIORITY[i.data.pr] || {}).t || "", yes(i), n(i.data.a), n(i.data.d), n(i.data.b2), n(i.data.b3), n(i.data.b4), paid(i.data), baki(i.data), ATT[i.id] || 0]))],
+    ["Barangan", [["Kumpulan", "Item", "Siap", "Tarikh siap", "Harga (RM)", "Bil. resit"]].concat(R.barangan.map(([g, i]) => [g, i.label, yes(i), i.data.dt || "", n(i.data.p), ATT[i.id] || 0]))]
+  ];
+  const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    sheets.map((s, k) => '<Override PartName="/xl/worksheets/sheet' + (k + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("") + "</Types>";
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+    sheets.map((s, k) => '<sheet name="' + xmlEsc(s[0]) + '" sheetId="' + (k + 1) + '" r:id="rId' + (k + 1) + '"/>').join("") + "</sheets></workbook>";
+  const wbr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    sheets.map((s, k) => '<Relationship Id="rId' + (k + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (k + 1) + '.xml"/>').join("") +
+    '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>';
+  const files = [{ name: "[Content_Types].xml", data: ct }, { name: "_rels/.rels", data: rels }, { name: "xl/workbook.xml", data: wb },
+    { name: "xl/_rels/workbook.xml.rels", data: wbr }, { name: "xl/styles.xml", data: styles }]
+    .concat(sheets.map((s, k) => ({ name: "xl/worksheets/sheet" + (k + 1) + ".xml", data: sheetXml(s[1]) })));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(zipStore(files));
+  a.download = "wedding-checklist-" + todayKL() + ".xlsx";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
 /* ===== 7. Events ===== */
 function editChange(t) {
   const k = t.getAttribute("data-e"), id = t.getAttribute("data-id");
   if (k === "item-rename") renameEntity("item", id, t.value);
   else if (k === "group-rename") renameEntity("group", id, t.value);
   else if (k === "item-opt" && ITEMS[id]) renameEntity("item", id, ITEMS[id].label, t.checked);
+  else if (k === "item-pr" && ITEMS[id]) { saveItem(id, { pr: t.value ? +t.value : null }); renderKeepScroll(); }
+  else if (k === "item-move" && ITEMS[id]) moveToGroup(id, t.value);
+}
+/** "Pindah ke…": optimistic group change, reverted on failure. */
+function moveToGroup(id, gid) {
+  const it = ITEMS[id];
+  if (!it || !GROUPS[gid] || it.group_id === gid) return;
+  const prev = { group_id: it.group_id, position: it.position };
+  it.group_id = gid;
+  it.position = 1e9;
+  renderKeepScroll();
+  api.post("item.move", { id: id, group_id: gid }).then(j => {
+    if (j.status === 401) { showLogin(); return; }
+    if (!j.ok) { Object.assign(it, prev); renderKeepScroll(); failed(j); return; }
+    if (j.item && j.item.position != null) it.position = j.item.position;
+    showError("Dipindah ke " + GROUPS[gid].label + ".");
+    renderKeepScroll();
+  }).catch(() => { Object.assign(it, prev); renderKeepScroll(); failed(null); });
 }
 function editClick(b) {
   const act = b.getAttribute("data-act"), id = b.getAttribute("data-id"), ref = b.getAttribute("data-ref");
@@ -980,6 +1327,11 @@ function editClick(b) {
     case "group-down": moveEntity("group", id, "down"); break;
     case "item-del": deleteEntity("item", id); break;
     case "group-del": deleteEntity("group", id); break;
+    case "majlis": TEMP_FILTER = id; renderKeepScroll(); break;
+    case "receipts": openReceipts(id); break;
+    case "print": printAll(); break;
+    case "xlsx": exportXlsx(); break;
+    case "act-more": loadActivity(true); break;
   }
 }
 document.addEventListener("keydown", e => {
@@ -995,6 +1347,7 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   if (e.target.getAttribute && e.target.getAttribute("data-e")) editChange(e.target);
 });
+const AMOUNT_FIELDS = ["a", "d", "b2", "b3", "b4", "p"];
 function parseAmount(v) {
   if (v === "") return { ok: true, v: null };
   const n = Number(v);
@@ -1003,7 +1356,7 @@ function parseAmount(v) {
 }
 document.addEventListener("input", e => {
   const t = e.target, id = t.getAttribute && t.getAttribute("data-id"), f = t.getAttribute && t.getAttribute("data-f");
-  if (!id || !ITEMS[id] || (f !== "a" && f !== "d" && f !== "p")) return;
+  if (!id || !ITEMS[id] || !AMOUNT_FIELDS.includes(f)) return;
   const r = parseAmount(t.value);
   if (r.ok) { ITEMS[id].data[f] = r.v; refreshDerived(); saveItemDebounced(id, f, r.v); }
 });
@@ -1023,7 +1376,7 @@ document.addEventListener("change", e => {
     renderKeepScroll();
   } else if (f === "dt") {
     saveItem(id, { dt: t.value || "" });
-  } else if (f === "a" || f === "d" || f === "p") {
+  } else if (AMOUNT_FIELDS.includes(f)) {
     const r = parseAmount(t.value);
     if (!r.ok) { renderKeepScroll(); return; }
     saveItem(id, { [f]: r.v });

@@ -433,7 +433,8 @@ function handle_bootstrap(Db $db, array $env, string $secret, array $input): nev
 }
 
 const ITEM_SECTIONS = ['ringkasan' => 'step', 'dokumen' => 'checkbox', 'tempahan' => 'vendor', 'barangan' => 'barang'];
-const ITEM_FIELD_NAMES = ['c', 'a', 'd', 'dt', 'p'];
+// c done, a Jumlah, d Bayaran 1 (v1 Deposit), b2..b4 Bayaran 2-4, pr keutamaan (1 Segera, 2 Penting, 3 Biasa), dt date, p Harga
+const ITEM_FIELD_NAMES = ['c', 'a', 'd', 'b2', 'b3', 'b4', 'pr', 'dt', 'p'];
 const ITEM_MAX_FIELDS = 100;
 const ITEM_MAX_AMOUNT = 999999999.99;
 
@@ -480,7 +481,12 @@ function items_validate_fields(mixed $fields): array
                 return [null, "field 'dt' must be YYYY-MM-DD or empty"];
             }
             $clean[$k] = $v;
-        } else { // a, d, p
+        } elseif ($k === 'pr') {
+            if ($v !== null && !(is_int($v) && $v >= 1 && $v <= 3)) {
+                return [null, "field 'pr' must be 1, 2, 3 or null"];
+            }
+            $clean[$k] = $v;
+        } else { // a, d, b2, b3, b4, p
             if ($v === null) {
                 $clean[$k] = null;
                 continue;
@@ -549,7 +555,7 @@ function items_label(array $input): string
 function handle_item_action(Db $db, array $me, string $action, string $method, array $input): bool
 {
     static $actions = ['item.add', 'item.rename', 'item.delete', 'item.restore', 'item.reorder', 'item.save',
-        'group.add', 'group.rename', 'group.delete', 'group.restore', 'group.reorder'];
+        'item.move', 'group.add', 'group.rename', 'group.delete', 'group.restore', 'group.reorder'];
     if (!in_array($action, $actions, true)) {
         return false;
     }
@@ -618,6 +624,14 @@ function handle_item_action(Db $db, array $me, string $action, string $method, a
                     'p_id' => items_id($input, $kind === 'item' ? 'i_' : 'g_'), 'p_direction' => items_direction($input),
                 ]);
                 out(['ok' => true, 'positions' => $r['positions'] ?? []]);
+            case 'item.move':
+                $id = items_id($input, 'i_');
+                $gid = $input['group_id'] ?? null;
+                if (!is_string($gid) || !repo_is_id($gid) || !str_starts_with($gid, 'g_')) {
+                    items_bad('group_id invalid');
+                }
+                $r = $db->rpc('fn_move_item', ['p_user_id' => $uid, 'p_item_id' => $id, 'p_group_id' => $gid]);
+                out(['ok' => true, 'item' => $r]);
             case 'item.save':
                 $id = items_id($input, 'i_');
                 $rev = $input['revision'] ?? null;
@@ -732,7 +746,200 @@ function build_state(Db $db, array $me): array
         'items' => $items,
         'settings' => (object)$map,
         'sync_position' => $position,
+        'attachment_counts' => (object)attachment_counts($db),
     ];
+}
+
+const RECEIPT_BUCKET = 'receipts';
+const RECEIPT_MAX_BYTES = 3145728; // 3 MB after browser compression (target is 1.5 MB)
+const RECEIPT_MIMES = ['image/jpeg', 'image/png'];
+
+/**
+ * item_id => number of receipts. Returns [] when the attachments table is missing
+ * (003_v2_phase2.sql not applied yet) so `state` and `sync` keep working.
+ * @return array<string,int>
+ */
+function attachment_counts(Db $db): array
+{
+    try {
+        $rows = $db->get('attachments', 'select=item_id&limit=10000');
+    } catch (DbError $e) {
+        return [];
+    }
+    $c = [];
+    foreach ($rows as $r) {
+        $k = (string)($r['item_id'] ?? '');
+        $c[$k] = ($c[$k] ?? 0) + 1;
+    }
+    return $c;
+}
+
+/** Content signature check: 'image/jpeg', 'image/png' or null. Extension and declared type are ignored. */
+function receipt_sniff(string $bytes): ?string
+{
+    if (strncmp($bytes, "\xFF\xD8\xFF", 3) === 0) {
+        return 'image/jpeg';
+    }
+    if (strncmp($bytes, "\x89PNG\r\n\x1A\n", 8) === 0) {
+        return 'image/png';
+    }
+    return null;
+}
+
+/** Original file name kept as metadata only: no path separators or control chars, 1..255 chars. */
+function receipt_clean_name(mixed $name): string
+{
+    $n = is_string($name) ? $name : '';
+    $n = preg_replace('/[\x00-\x1F\x7F\/\\\\]+/u', '', $n) ?? '';
+    $n = trim(mb_substr($n, 0, 255));
+    return $n === '' ? 'resit.jpg' : $n;
+}
+
+/**
+ * receipt.* and activity.list actions (Phase 2). Any logged-in user may use them.
+ * Upload is JSON with base64 data, so the JSON-only POST rule (and CSRF protection) still holds.
+ */
+function handle_receipt_action(Db $db, array $me, string $action, string $method, array $input): void
+{
+    static $routes = ['receipt.upload' => 'POST', 'receipt.list' => 'GET', 'receipt.get' => 'GET',
+        'receipt.delete' => 'POST', 'activity.list' => 'GET'];
+    if (!isset($routes[$action])) {
+        return;
+    }
+    if ($routes[$action] !== $method) {
+        out(['ok' => false, 'error' => 'Method not allowed'], 405);
+    }
+    $uid = (string)$me['id'];
+    try {
+        if ($action === 'receipt.upload') {
+            $itemId = $input['item_id'] ?? null;
+            if (!is_string($itemId) || !repo_is_id($itemId) || !str_starts_with($itemId, 'i_')) {
+                items_bad('item_id invalid');
+            }
+            $data = $input['data'] ?? null;
+            if (!is_string($data) || $data === '') {
+                items_bad('data invalid');
+            }
+            if (strlen($data) > (int)ceil(RECEIPT_MAX_BYTES * 4 / 3) + 8) {
+                out(['ok' => false, 'error' => 'File too large'], 413);
+            }
+            $bytes = base64_decode($data, true);
+            if ($bytes === false || $bytes === '') {
+                items_bad('data must be base64');
+            }
+            if (strlen($bytes) > RECEIPT_MAX_BYTES) {
+                out(['ok' => false, 'error' => 'File too large'], 413);
+            }
+            $mime = receipt_sniff($bytes);
+            if ($mime === null) {
+                out(['ok' => false, 'error' => 'Only JPG or PNG images are accepted'], 415);
+            }
+            $item = repo_item_get($db, $itemId);
+            if ($item === null || ($item['deleted_at'] ?? null)) {
+                out(['ok' => false, 'error' => 'not_found'], 404);
+            }
+            $path = $itemId . '/' . bin2hex(random_bytes(16)) . ($mime === 'image/png' ? '.png' : '.jpg');
+            try {
+                $db->storageUpload(RECEIPT_BUCKET, $path, $bytes, $mime);
+            } catch (DbError $e) {
+                if ($e->httpStatus !== 404) {
+                    throw $e;
+                }
+                // Bucket missing (fresh project): create it private, then retry once.
+                $db->storageEnsureBucket(RECEIPT_BUCKET, RECEIPT_MAX_BYTES, RECEIPT_MIMES);
+                $db->storageUpload(RECEIPT_BUCKET, $path, $bytes, $mime);
+            }
+            try {
+                $row = $db->rpc('fn_add_attachment', [
+                    'p_user_id' => $uid, 'p_item_id' => $itemId, 'p_path' => $path,
+                    'p_name' => receipt_clean_name($input['name'] ?? ''), 'p_size' => strlen($bytes), 'p_mime' => $mime,
+                ]);
+            } catch (DbError $e) {
+                try {
+                    $db->storageDelete(RECEIPT_BUCKET, [$path]); // no record -> no orphan object
+                } catch (DbError $e2) {
+                    error_log('receipt compensation failed: ' . $e2->getMessage());
+                }
+                throw $e;
+            }
+            unset($row['path']);
+            $row['created_by_name'] = $me['display_name'] ?? null;
+            out(['ok' => true, 'attachment' => $row]);
+        }
+
+        if ($action === 'receipt.list') {
+            $itemId = $_GET['item_id'] ?? null;
+            if (!is_string($itemId) || !repo_is_id($itemId)) {
+                items_bad('item_id invalid');
+            }
+            $rows = $db->get('attachments', 'select=id,item_id,name,size,mime,created_by,created_at&item_id=eq.'
+                . rawurlencode($itemId) . '&order=created_at.asc');
+            $names = repo_user_names($db, array_map(static fn($r) => $r['created_by'] ?? null, $rows));
+            foreach ($rows as &$r) {
+                $r['created_by_name'] = is_string($r['created_by'] ?? null) ? ($names[$r['created_by']] ?? null) : null;
+                unset($r['created_by']);
+            }
+            unset($r);
+            out(['ok' => true, 'attachments' => $rows]);
+        }
+
+        if ($action === 'receipt.get') {
+            $id = $_GET['id'] ?? null;
+            if (!is_string($id) || preg_match('/^a_[0-9a-f]{32}$/', $id) !== 1) {
+                items_bad('id invalid');
+            }
+            $rows = $db->get('attachments', 'select=path,mime,name&id=eq.' . $id);
+            if ($rows === []) {
+                out(['ok' => false, 'error' => 'not_found'], 404);
+            }
+            $bytes = $db->storageGet(RECEIPT_BUCKET, (string)$rows[0]['path']);
+            $mime = receipt_sniff($bytes) ?? 'application/octet-stream';
+            header_remove('Content-Type');
+            header('Content-Type: ' . $mime);
+            header('X-Content-Type-Options: nosniff');
+            header('Cache-Control: private, max-age=300');
+            header("Content-Security-Policy: default-src 'none'");
+            header('Content-Disposition: inline; filename="resit' . ($mime === 'image/png' ? '.png' : '.jpg') . '"');
+            header('Content-Length: ' . strlen($bytes));
+            echo $bytes;
+            exit;
+        }
+
+        if ($action === 'receipt.delete') {
+            $id = $input['id'] ?? null;
+            if (!is_string($id) || preg_match('/^a_[0-9a-f]{32}$/', $id) !== 1) {
+                items_bad('id invalid');
+            }
+            $rows = $db->get('attachments', 'select=path&id=eq.' . $id);
+            if ($rows === []) {
+                out(['ok' => false, 'error' => 'not_found'], 404);
+            }
+            $db->storageDelete(RECEIPT_BUCKET, [(string)$rows[0]['path']]); // object first; on failure the record stays
+            $db->rpc('fn_delete_attachment', ['p_user_id' => $uid, 'p_id' => $id]);
+            out(['ok' => true]);
+        }
+
+        // activity.list: newest first, 100 per page, ?before=<id> for older entries.
+        $before = $_GET['before'] ?? null;
+        if ($before !== null && (!is_string($before) || preg_match('/^\d{1,18}$/', $before) !== 1)) {
+            items_bad('before invalid');
+        }
+        $rows = repo_activity_list($db, 101, $before === null ? null : (int)$before);
+        $more = count($rows) > 100;
+        $rows = array_slice($rows, 0, 100);
+        $names = repo_user_names($db, array_map(static fn($r) => $r['user_id'] ?? null, $rows));
+        $entries = [];
+        foreach ($rows as $r) {
+            $entries[] = [
+                'id' => (int)$r['id'], 'action' => (string)$r['action'], 'label' => $r['label'],
+                'target_id' => $r['target_id'], 'details' => $r['details'] ?? (object)[], 'at' => $r['at'],
+                'user' => is_string($r['user_id'] ?? null) ? ($names[$r['user_id']] ?? $r['username']) : $r['username'],
+            ];
+        }
+        out(['ok' => true, 'entries' => $entries, 'more' => $more]);
+    } catch (DbError $e) {
+        out($e->toArray(), $e->httpStatus);
+    }
 }
 
 const SYNC_MAX_LIMIT = 500;
@@ -789,6 +996,7 @@ function build_sync(Db $db, int $since, int $limit): array
         'deletions' => $deletions,
         'position' => (int)$r['position'],
         'more' => (bool)$r['more'],
+        'attachment_counts' => (object)attachment_counts($db),
     ];
 }
 
@@ -1142,6 +1350,7 @@ function handle_request(): void
 
     handle_item_action($db, $me, (string)$action, $method, $input);
     handle_user_action($db, $me, (string)$action, $method, $input);
+    handle_receipt_action($db, $me, (string)$action, $method, $input);
 
     if ($action === 'password.change') {
         if ($method !== 'POST') {

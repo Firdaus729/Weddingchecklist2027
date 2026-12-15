@@ -21,10 +21,11 @@ function ok(bool $c, string $name, string $info = ''): void
 
 echo "\n== 1. Seed data ==\n";
 $groups = seed_groups();
-ok(count($groups) === 14, '14 groups (pre-L, pre-P, dl, dp, w, v, b0..b7)', (string)count($groups));
-ok(array_column($groups, 'legacy') === ['pre-L', 'pre-P', 'dl', 'dp', 'w', 'v', 'b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'], 'legacy prefixes in order');
+// Phase 2: Tempahan split by majlis adds two empty groups (x-sanding, x-tandang).
+ok(count($groups) === 16, '16 groups (pre-L, pre-P, dl, dp, w, x-sanding, x-tandang, v, b0..b7)', (string)count($groups));
+ok(array_column($groups, 'legacy') === ['pre-L', 'pre-P', 'dl', 'dp', 'w', 'x-sanding', 'x-tandang', 'v', 'b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'], 'legacy prefixes in order');
 $counts = array_map(fn($g) => count($g['items']), $groups);
-ok($counts === [6, 6, 13, 19, 4, 22, 5, 7, 7, 7, 8, 7, 7, 7], 'item counts match v1 arrays', json_encode($counts));
+ok($counts === [6, 6, 13, 19, 4, 0, 0, 22, 5, 7, 7, 7, 8, 7, 7, 7], 'item counts match v1 arrays', json_encode($counts));
 $kindsOk = true;
 $lenOk = true;
 $starOk = true;
@@ -44,7 +45,7 @@ ok($opt === 4 + 7 + 0, 'optional count = 4 (docl) + 7 (docp)', (string)$opt);
 ok($groups[2]['items'][7]['optional'] === true && $groups[2]['items'][7]['label'] === 'Sijil Akuan Menganut Islam (jika daftar di luar negara) – Asal & 2 salinan', 'DOCL[7] stripped and optional');
 $js = seed_json();
 ok(is_array(json_decode($js, true)) && str_contains($js, '–') && !str_contains($js, '\u'), 'seed JSON is valid, unescaped unicode');
-ok($groups[4]['kind'] === 'vendor' && $groups[5]['kind'] === 'vendor' && $groups[6]['kind'] === 'barang', 'vendor / barang kinds');
+ok($groups[4]['kind'] === 'vendor' && $groups[7]['kind'] === 'vendor' && $groups[8]['kind'] === 'barang', 'vendor / barang kinds');
 
 echo "\n== 2. Legacy key grammar ==\n";
 ok(legacy_key_candidates('step', 'pre-L', 3) === ['pre-L-3' => 'c'], 'step key');

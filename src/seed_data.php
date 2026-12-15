@@ -95,8 +95,12 @@ function seed_groups(): array
         seed_group('pre-P', 'ringkasan', 'Sebelum Nikah: Perempuan', 'step', 1, seed_steps()),
         seed_group('dl', 'dokumen', 'Senarai Semak Dokumen: Lelaki', 'checkbox', 0, seed_docl()),
         seed_group('dp', 'dokumen', 'Senarai Semak Dokumen: Perempuan', 'checkbox', 1, seed_docp()),
-        seed_group('w', 'tempahan', 'Perbelanjaan Wajib', 'vendor', 0, seed_wajib()),
-        seed_group('v', 'tempahan', 'Tempahan Majlis', 'vendor', 1, seed_vend()),
+        // Phase 2: Tempahan is split by majlis. WAJIB items belong to the nikah; the v1 vendor list
+        // starts in "Belum diasingkan" and the user moves each item to its majlis.
+        seed_group('w', 'tempahan', 'Majlis Nikah', 'vendor', 0, seed_wajib()),
+        seed_group('x-sanding', 'tempahan', 'Majlis Persandingan', 'vendor', 1, []),
+        seed_group('x-tandang', 'tempahan', 'Majlis Bertandang', 'vendor', 2, []),
+        seed_group('v', 'tempahan', 'Belum diasingkan', 'vendor', 3, seed_vend()),
     ];
     $g = 0;
     foreach (seed_barang() as $title => $labels) {

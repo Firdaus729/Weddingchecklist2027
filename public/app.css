@@ -129,3 +129,37 @@ fieldset.own legend{font:700 13px Nunito,system-ui,sans-serif;color:var(--gold);
 .form2 input.t,.form2 select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
 .form2 .go{margin-top:12px;min-height:44px}
 .mres{font-size:14px;margin-top:8px;overflow-wrap:anywhere}
+/* ---- Phase 2: bayaran, keutamaan, majlis, resit, log, eksport ---- */
+.v .nums.n4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:560px){.v .nums.n4{grid-template-columns:1fr 1fr}}
+.rrow{display:flex;justify-content:flex-end;margin-top:6px}
+.rcb{font-size:13px}
+.prb{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:4px;vertical-align:middle}
+.prb.p1{background:#fde2e1;color:#b42318}.prb.p2{background:#fdecd2;color:#a15c07}.prb.p3{background:#dcf3e4;color:#1e7a46}
+.warn{display:block;font-size:12px;color:#b42318;font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
+.chip{flex:none;min-height:44px;border:1px solid var(--gold);background:var(--card);color:var(--ink);padding:6px 14px;border-radius:99px;font:inherit;font-size:14px;cursor:pointer}
+.chip.on{background:var(--gold);color:#fff;border-color:transparent}
+select.sel{min-height:44px;max-width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;padding:0 8px}
+.xbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rdlg{max-width:520px;max-height:calc(100vh - 32px);overflow-y:auto}
+.rcl .rc{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rcl .rc img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:var(--acc2);display:block}
+.rcl .rcm{flex:1;min-width:0;overflow-wrap:anywhere}
+.rcl a{color:var(--acc)}
+.rcup{display:inline-flex;align-items:center;margin:10px 0;cursor:pointer}
+.actl .act{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.actl .act .ad{color:var(--ink);font-size:13px}
+.actl .act .at{font-size:11px;color:var(--mut)}
+#printv{display:none}
+@media print{
+  body.printing>*:not(#printv){display:none!important}
+  body.printing #printv{display:block;color:#000;font:11pt/1.4 Nunito,Arial,sans-serif}
+  body.printing{background:#fff}
+  #printv .pn{font:400 28pt "Great Vibes",cursive;color:#b0607a;margin:0}
+  #printv h2{font:700 15pt "Cormorant Garamond",Georgia,serif;margin:14pt 0 4pt;break-after:avoid}
+  #printv table.pt{width:100%;border-collapse:collapse;font-size:9pt}
+  #printv table.pt th,#printv table.pt td{border:1px solid #bbb;padding:2pt 4pt;text-align:left;vertical-align:top}
+  #printv table.pt th{background:#f3e3e6}
+  #printv tr{break-inside:avoid}
+}

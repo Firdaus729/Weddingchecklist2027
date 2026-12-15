@@ -167,3 +167,15 @@ Behind a TLS-inspecting corporate proxy, add the proxy's root certificate to the
 | Turn off Wi-Fi, edit, reload | "Offline: disimpan dalam peranti sahaja"; edits sent when back online |
 | Press Edit, delete an item | "Item dipadam · Batal" for 10 s; Batal restores it |
 | Log in as a Member | No "Pengguna" tab; "Akaun" tab has change password only |
+
+## v2 Phase 2 (bayaran, resit, keutamaan, majlis, log, eksport)
+
+- **Tempahan:** split by majlis (Nikah, Persandingan, Bertandang, Belum diasingkan), with Bayaran 1–4 per item (Bayaran 1 is the old Deposit), Baki = Jumlah − all payments, and keutamaan Segera / Penting / Biasa set in Edit mode. "Pindah ke…" in Edit moves an item to another majlis.
+- **Resit:** JPG/PNG receipts on every Tempahan and Barangan item. Images are re-encoded to JPEG ≤ 1.5 MB in the browser and stored in the private Supabase Storage bucket `receipts`. They are served only through `api.php?action=receipt.get` to logged-in users.
+- **Log aktiviti:** in the Pengguna/Akaun tab.
+- **Eksport:** "Cetak / Simpan PDF" and "Eksport Excel" (.xlsx, one sheet per tab) in the Ringkasan budget card. The Excel file also serves as a backup.
+
+### Upgrade
+1. Run `supabase/migrations/003_v2_phase2.sql` in the Supabase SQL Editor (safe to re-run).
+2. The `receipts` bucket is created automatically on first use if missing (private, 3 MB, image/jpeg and image/png).
+3. Deploy. No new environment variables.

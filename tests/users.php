@@ -170,8 +170,13 @@ try {
     ok($db->get('users', 'select=id&username=eq.' . rawurlencode($del)) === [], 'deleted user row is gone');
 
     // --- last-owner protection (only zz owner is the only active owner: users table is otherwise empty)
+    // Real Owners (Husna, Firdaus) exist after first-run setup. The test never touches real users, so the
+    // last-owner checks only run while the zz owner is the only active Owner; otherwise they are skipped.
     $owners = $db->get('users', 'select=id&role=eq.owner&active=eq.true');
-    if (count($owners) === 1) {
+    $realOwners = count($db->get('users', 'select=id&role=eq.owner&active=eq.true&username=not.ilike.zz*'));
+    if ($realOwners > 0) {
+        echo "[SKIP] last-owner protection: real Owners exist, test would need to deactivate them\n";
+    } elseif (count($owners) === 1) {
         [$c1] = call($base, $jo, 'POST', 'users.deactivate', ['username' => $owner['username']]);
         [$c2] = call($base, $jo, 'POST', 'users.delete', ['username' => $owner['username']]);
         [$c3] = call($base, $jo, 'GET', 'me');
@@ -184,8 +189,12 @@ try {
     [$c, $j] = call($base, $jo, 'POST', 'users.create', ['username' => $o2, 'display_name' => 'Owner 2', 'role' => 'owner', 'password' => 'password123']);
     ok($c === 200 && ($j['user']['role'] ?? '') === 'owner', 'Owner creates a second Owner', "$c");
     [$c] = call($base, $jo, 'POST', 'users.deactivate', ['username' => $o2]);
-    [$c2] = call($base, $jo, 'POST', 'users.deactivate', ['username' => $owner['username']]);
-    ok($c === 200 && $c2 === 409, 'deactivating one of two Owners ok, then last Owner -> 409', "$c/$c2");
+    if ($realOwners === 0) {
+        [$c2] = call($base, $jo, 'POST', 'users.deactivate', ['username' => $owner['username']]);
+        ok($c === 200 && $c2 === 409, 'deactivating one of two Owners ok, then last Owner -> 409', "$c/$c2");
+    } else {
+        ok($c === 200, 'Owner deactivates another zz Owner', (string)$c);
+    }
 
     // --- password.change (task 9.2), zz member on two jars
     test_lock_clear($env);

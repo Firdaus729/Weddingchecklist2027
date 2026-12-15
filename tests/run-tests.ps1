@@ -37,6 +37,8 @@ try {
     if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
     & $Php "$root\tests\users.php" "http://127.0.0.1:8099" $pw
     if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
+    & $Php "$root\tests\phase2.php" "http://127.0.0.1:8099" $pw
+    if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
     # Preservation property tests (own cookie jars). Set $env:PRES_COOKIE after the fix (wc_auth).
     $env:PRES_COOKIE = "wc_auth"
     & $Php "$root\tests\preservation.php" "http://127.0.0.1:8099" $pw
