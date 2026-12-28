@@ -243,3 +243,14 @@ body.intro main>*:nth-child(1){animation-delay:.8s}body.intro main>*:nth-child(2
 @keyframes burst{from{opacity:1;transform:translate(0,0) rotate(0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.5)}}
 @media (prefers-reduced-motion:reduce){header h1,.count,.bar i{animation:none}body.intro *{animation:none!important}.burst{display:none}}
 @media (max-width:560px){header h1{font-size:52px}header h1 .amp{font-size:36px}.authcard .names{font-size:48px}}
+
+/* ======== Livelier background ======== */
+.petals i{animation:fall linear infinite,sway ease-in-out infinite alternate;box-shadow:0 0 8px rgba(230,205,143,.6)}
+@keyframes fall{from{top:-6vh}to{top:108vh}}
+@keyframes sway{from{transform:translateX(calc(var(--sw,50px) * -1)) rotate(-40deg)}to{transform:translateX(var(--sw,50px)) rotate(220deg)}}
+.petals .spark{position:absolute;display:block;background:radial-gradient(circle,#fff 0,var(--gold2) 40%,transparent 70%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:twinkle ease-in-out infinite;opacity:0}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(90deg)}}
+.petals .glow{position:absolute;display:block;border-radius:50%;filter:blur(30px);animation:drift ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,-50px) scale(1.25)}}
+.card{background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@media (prefers-reduced-motion:reduce){.petals{display:none}}
