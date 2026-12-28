@@ -133,9 +133,10 @@ function budgetTotals(gid) {
 function tempahanSort(a, b) { return (prRank(a) - prRank(b)) || byPos(a, b); }
 let TEMP_FILTER = "all"; // group id of the selected majlis, or "all"
 let ATT = {};            // item id -> receipt count
-function barangTotals() {
+let BARANG_FILTER = "all"; // group id of the selected Barangan group, or "all"
+function barangTotals(gid) {
   let a = 0, bought = 0;
-  liveItems("barangan").forEach(i => { const p = num(i.data.p); a += p; if (i.data.c) bought += p; });
+  liveItems("barangan").forEach(i => { if (gid && i.group_id !== gid) return; const p = num(i.data.p); a += p; if (i.data.c) bought += p; });
   return [a, bought];
 }
 function daysToAkad() {
@@ -247,13 +248,15 @@ function sectionCards(section, withBar) {
   const ed = EDIT[section];
   let gs = groupsOf(section);
   if (section === "tempahan" && TEMP_FILTER !== "all") gs = gs.filter(g => g.id === TEMP_FILTER);
+  const allGs = gs;
+  if (section === "barangan" && BARANG_FILTER !== "all") gs = gs.filter(g => g.id === BARANG_FILTER);
   const bar = sectionBar(section);
   const addG = ed && GROUP_EDIT[section] ? '<div class="card">' + addForm("group-add", section, "Kumpulan baharu", "+ Tambah kumpulan") + "</div>" : "";
   if (!gs.length) return bar + '<div class="card"><div class="empty">Tiada item lagi.</div>' + migrationHint() + "</div>" + addG;
   return bar + gs.map((g, gi) => {
     let its = itemsOfGroup(g.id);
     if (section === "tempahan") its = its.slice().sort(tempahanSort);
-    return '<div class="card">' + groupHead(section, g, gi, gs.length) +
+    return '<div class="card">' + groupHead(section, g, allGs.indexOf(g), allGs.length) +
       (section === "dokumen" && !ed && its.some(i => i.optional) ? '<p class="small">Item bertanda “Jika berkenaan” hanya perlu jika situasi anda terlibat.</p>' : "") +
       (its.length ? its.map((i, ii) => ed ? editRow(section, i, ii, its.length) : ROW[section](i)).join("") : '<div class="empty">Tiada item lagi.</div>') +
       (ed ? addForm("item-add", g.id, "Item baharu", "+ Tambah item") : "") +
@@ -418,8 +421,12 @@ function exportBar() {
     '<button type="button" class="ib txt" data-act="xlsx">📊 Eksport Excel</button></div>';
 }
 function barangCard() {
-  const t = barangTotals();
-  return '<div class="card"><h2>Belanja Barangan</h2><div class="tot" style="grid-template-columns:1fr 1fr"><div><span class="small">Jumlah harga</span><b id="bt">' + rm(t[0]) +
+  if (BARANG_FILTER !== "all" && !GROUPS[BARANG_FILTER]) BARANG_FILTER = "all";
+  const t = barangTotals(BARANG_FILTER === "all" ? null : BARANG_FILTER);
+  const chip = (id, label) => '<button type="button" class="chip' + (BARANG_FILTER === id ? " on" : "") + '" data-act="barang-filter" data-id="' + esc(id) + '">' + esc(label) + "</button>";
+  const chips = '<div class="chips" role="tablist">' + groupsOf("barangan").map(g => chip(g.id, g.label)).join("") + chip("all", "Semua") + "</div>";
+  const title = BARANG_FILTER === "all" ? "Belanja Barangan" : "Belanja: " + GROUPS[BARANG_FILTER].label;
+  return chips + '<div class="card"><h2>' + esc(title) + '</h2><div class="tot" style="grid-template-columns:1fr 1fr"><div><span class="small">Jumlah harga</span><b id="bt">' + rm(t[0]) +
     '</b></div><div><span class="small">Dah dibeli</span><b id="bd">' + rm(t[1]) + '</b></div></div><p class="small">Tick bila dah siap; tarikh hari ini diisi automatik dan boleh diubah.</p></div>';
 }
 function guideCard() {
@@ -468,7 +475,7 @@ function renderOverall() {
 }
 /** Cheap in-place update while typing numbers (no re-render, keeps focus). */
 function refreshDerived() {
-  const t = budgetTotals(), b = barangTotals(), set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = rm(v); };
+  const t = budgetTotals(), b = barangTotals(BARANG_FILTER === "all" ? null : BARANG_FILTER), set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = rm(v); };
   set("t0", t[0]); set("t1", t[1]); set("t2", t[2]); set("bt", b[0]); set("bd", b[1]);
   const m = budgetTotals(TEMP_FILTER === "all" ? null : TEMP_FILTER);
   set("m0", m[0]); set("m1", m[1]); set("m2", m[2]);
@@ -1328,6 +1335,7 @@ function editClick(b) {
     case "item-del": deleteEntity("item", id); break;
     case "group-del": deleteEntity("group", id); break;
     case "majlis": TEMP_FILTER = id; renderKeepScroll(); break;
+    case "barang-filter": BARANG_FILTER = id; renderKeepScroll(); break;
     case "receipts": openReceipts(id); break;
     case "print": printAll(); break;
     case "xlsx": exportXlsx(); break;
