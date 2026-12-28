@@ -1,7 +1,7 @@
-﻿:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#fff7f5;--card:#fffdfc;--ink:#43343a;--mut:#9a8087;--line:#f4e1e3;--acc:#d98a9a;--acc2:#fdeaee;--warn:#b8893f;--gold:#c9a45f}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1719;--card:#271f22;--ink:#f3e9ea;--mut:#b09aa0;--line:#3b2d31;--acc:#e8a3b2;--acc2:#3a272c;--warn:#d9a65a;--gold:#d8b878}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1719;--card:#271f22;--ink:#f3e9ea;--mut:#b09aa0;--line:#3b2d31;--acc:#e8a3b2;--acc2:#3a272c;--warn:#d9a65a;--gold:#d8b878}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#faf6f0;--card:#fffefb;--ink:#2e2428;--mut:#85757a;--line:#ebe0d4;--acc:#b0616f;--acc2:#f6e9e5;--warn:#a9792c;--gold:#b8934a;--gold2:#e6cd8f;--shadow:rgba(120,72,60,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#15101a;--card:#211a26;--ink:#f5ece6;--mut:#b5a3ab;--line:#3a2e3b;--acc:#e3a7b3;--acc2:#2d2133;--warn:#dcb06a;--gold:#d9b873;--gold2:#f3dfa6;--shadow:rgba(0,0,0,.45)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#15101a;--card:#211a26;--ink:#f5ece6;--mut:#b5a3ab;--line:#3a2e3b;--acc:#e3a7b3;--acc2:#2d2133;--warn:#dcb06a;--gold:#d9b873;--gold2:#f3dfa6;--shadow:rgba(0,0,0,.45)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(900px 420px at 50% -80px,var(--acc2),transparent 70%),var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
@@ -163,3 +163,83 @@ select.sel{min-height:44px;max-width:100%;border:1px solid var(--line);border-ra
   #printv table.pt th{background:#f3e3e6}
   #printv tr{break-inside:avoid}
 }
+
+/* ======== Premium theme (ivory, champagne gold, rose gold) ======== */
+body{font:400 16px/1.6 Jost,"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.01em;
+background:radial-gradient(900px 480px at 85% -120px,color-mix(in srgb,var(--gold2) 35%,transparent),transparent 70%),radial-gradient(800px 420px at 0% -80px,var(--acc2),transparent 70%),var(--bg);-webkit-font-smoothing:antialiased}
+.petals i{background:linear-gradient(135deg,var(--gold2),var(--acc2));opacity:.8;box-shadow:0 0 6px rgba(230,205,143,.5)}
+header{padding:44px 16px 18px}
+header h1,.authcard .names{font-family:"Pinyon Script","Great Vibes","Brush Script MT",cursive;font-weight:400}
+header h1{font-size:64px;line-height:1.05;margin:6px 0 4px;color:var(--acc);
+background:linear-gradient(100deg,var(--acc) 20%,var(--gold) 45%,var(--gold2) 50%,var(--gold) 55%,var(--acc) 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 7s ease-in-out infinite}
+header h1 .amp{font-size:44px;-webkit-text-fill-color:transparent}
+@keyframes shine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.orn{color:var(--gold);letter-spacing:.7em;font-size:13px;text-indent:.7em}
+.divider{width:160px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);position:relative;overflow:visible}
+.divider::after{content:"◆";position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:9px;color:var(--gold);background:var(--bg);padding:0 8px;line-height:1}
+header p{font:500 13px Jost,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.count{font:600 15px Jost,sans-serif;letter-spacing:.08em;color:var(--card);padding:9px 26px;border:0;
+background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 50%,var(--gold) 100%);background-size:200% 100%;box-shadow:0 8px 22px rgba(184,147,74,.38),inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 0 rgba(0,0,0,.18);animation:sheen 6s linear infinite}
+@keyframes sheen{to{background-position:200% 0}}
+nav{padding:12px 2px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);scrollbar-width:none}
+nav::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+nav button{border:1px solid var(--line);background:var(--card);font:500 14px Jost,sans-serif;letter-spacing:.04em;padding:10px 18px;min-height:44px;transition:transform .2s,box-shadow .2s,background .25s}
+nav button:hover{transform:translateY(-1px);box-shadow:0 6px 14px var(--shadow)}
+nav button.on{background:linear-gradient(135deg,var(--acc),#8e4756);color:#fff;box-shadow:0 8px 20px rgba(142,71,86,.38)}
+.card{border-radius:24px;padding:20px 20px 18px;border:1px solid var(--line);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 14px 34px var(--shadow);transition:transform .25s,box-shadow .25s}
+.card::before{height:2px;opacity:.9;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),var(--gold),transparent)}
+.card h2{font:600 26px "Cormorant Garamond",Georgia,serif;letter-spacing:.01em;color:var(--acc);margin:0 0 12px}
+.card h3{font:600 12px Jost,sans-serif;letter-spacing:.14em}
+.bar{height:12px;background:var(--acc2);box-shadow:inset 0 1px 3px rgba(0,0,0,.08)}
+.bar i{background:linear-gradient(90deg,var(--acc),var(--gold),var(--gold2));background-size:200% 100%;animation:sheen 5s linear infinite;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.small{font-size:13px}
+.tot b,.bal{font:600 20px Jost,sans-serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.01em}
+.tot>div{padding:8px 4px;border-radius:14px;background:linear-gradient(180deg,transparent,var(--acc2))}
+.tot .small{letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+/* checkbox */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:24px;height:24px;border:1.5px solid var(--gold);border-radius:8px;background:var(--card);display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s;flex:none}
+input[type=checkbox]::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg) scale(0);margin-top:-2px;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+input[type=checkbox]:checked{background:linear-gradient(135deg,var(--gold),var(--acc));border-color:transparent;box-shadow:0 4px 12px rgba(184,147,74,.45)}
+input[type=checkbox]:checked::after{transform:rotate(45deg) scale(1)}
+input[type=checkbox]:active{transform:scale(.88)}
+input[type=checkbox]:focus-visible,button:focus-visible,input.t:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+label.it,.v{transition:background .2s}
+label.it:hover,.v:hover{background:linear-gradient(90deg,transparent,var(--acc2),transparent)}
+label.it.done span,.v .top span.lb.done{opacity:.6}
+.v input[type=number],input.t,select.sel,.form2 input.t,.form2 select{border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 70%,var(--card));font-family:Jost,sans-serif;transition:border-color .2s,box-shadow .2s}
+.v input[type=number]:focus,input.t:focus,select.sel:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent);outline:0}
+/* chips */
+.chips{gap:8px;padding:10px 2px 4px;scrollbar-width:none}
+.chip{border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);background:var(--card);font:500 14px Jost,sans-serif;letter-spacing:.05em;padding:6px 18px;transition:transform .2s,box-shadow .2s,background .25s,color .2s}
+.chip:hover{transform:translateY(-1px);box-shadow:0 6px 14px var(--shadow)}
+.chip.on{background:linear-gradient(135deg,var(--gold),#9c7835);color:#fff;box-shadow:0 8px 18px rgba(184,147,74,.42)}
+/* buttons */
+button.go{background:linear-gradient(135deg,var(--acc),#8e4756);font:600 15px Jost,sans-serif;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 10px 24px rgba(142,71,86,.38);transition:transform .2s,box-shadow .2s}
+button.go:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(142,71,86,.45)}
+button.go:active{transform:scale(.98)}
+.ebtn,.ib{border-radius:14px;font-family:Jost,sans-serif;transition:transform .15s,background .2s}
+.ebtn:active,.ib:active{transform:scale(.94)}
+.ebtn.on{background:linear-gradient(135deg,var(--acc),#8e4756)}
+.authcard .names{font-size:56px}
+.authcard h2{font:600 28px "Cormorant Garamond",Georgia,serif}
+.authcard label,fieldset.own legend{font-family:Jost,sans-serif;letter-spacing:.06em}
+.authcard{box-shadow:0 30px 70px var(--shadow)}
+.dlg{border-radius:22px;border:1px solid var(--line)}
+.badge{letter-spacing:.06em}
+.prb{letter-spacing:.04em}
+.hint,.tip{border-radius:14px}
+/* entrance: only on first load (class removed by fx.js) */
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+body.intro header>*{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+body.intro header>*:nth-child(1){animation-delay:.05s}body.intro header>*:nth-child(2){animation-delay:.18s}body.intro header>*:nth-child(3){animation-delay:.3s}body.intro header>*:nth-child(4){animation-delay:.4s}body.intro header>*:nth-child(5){animation-delay:.5s}body.intro header>*:nth-child(6){animation-delay:.6s}body.intro header>*:nth-child(7){animation-delay:.7s}
+body.intro .wrap>*{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+body.intro .wrap>*:nth-child(1){animation-delay:.55s}body.intro .wrap>nav{animation-name:fadein;animation-delay:.7s}
+body.intro main>*{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+body.intro main>*:nth-child(1){animation-delay:.8s}body.intro main>*:nth-child(2){animation-delay:.92s}body.intro main>*:nth-child(3){animation-delay:1.04s}body.intro main>*:nth-child(4){animation-delay:1.16s}body.intro main>*:nth-child(n+5){animation-delay:1.25s}
+@media (hover:hover){.card:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 20px 40px var(--shadow)}}
+/* tick burst */
+.burst{position:fixed;width:10px;height:13px;pointer-events:none;z-index:200;border-radius:80% 0 80% 0;animation:burst .9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes burst{from{opacity:1;transform:translate(0,0) rotate(0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.5)}}
+@media (prefers-reduced-motion:reduce){header h1,.count,.bar i{animation:none}body.intro *{animation:none!important}.burst{display:none}}
+@media (max-width:560px){header h1{font-size:52px}header h1 .amp{font-size:36px}.authcard .names{font-size:48px}}
